@@ -43,6 +43,7 @@ export interface StoredCard {
   state: number; // ts-fsrs State enum value (0=New, 1=Learning, 2=Review, 3=Relearning)
   last_review?: string; // ISO string
   known?: boolean; // Marked via "Already Know" button
+  pendingKnownCheck?: boolean; // Scheduled 3d later in EN->DE after DE->EN "Already Know"
 }
 
 export interface ReviewLogEntry {

@@ -174,22 +174,45 @@ export function useStudyStore() {
         };
       }
 
-      // Asymmetric sync: EN → DE (typing) also updates DE → EN (meaning),
-      // while DE → EN never affects EN → DE.
+      // Asymmetric sync:
+      // 1. EN → DE (typing) updates DE → EN (meaning), except on a pendingKnownCheck fail so DE → EN stays known.
+      // 2. DE → EN "Already Know" (Easy) schedules EN → DE for a check 3 days later (pendingKnownCheck).
       const cardsToSave: StoredCard[] = [nextStored];
-      if (cardId.endsWith('::typing')) {
+      if (!cardId.includes('::') && rating === Rating.Easy) {
+        const typingId = `${cardId}::typing`;
+        const existingTyping = cardsMap.get(typingId);
+        if (!existingTyping?.known) {
+          const checkDue = new Date(now.getTime() + 3 * 86400000);
+          cardsToSave.push({
+            wordId: typingId,
+            due: checkDue.toISOString(),
+            stability: Math.max(existingTyping?.stability ?? 0, 3),
+            difficulty: existingTyping?.difficulty ?? 3,
+            scheduled_days: 3,
+            learning_steps: 0,
+            reps: existingTyping?.reps ?? 0,
+            lapses: existingTyping?.lapses ?? 0,
+            state: State.Review,
+            last_review: existingTyping?.last_review,
+            pendingKnownCheck: true,
+          });
+        }
+      } else if (cardId.endsWith('::typing')) {
         const meaningId = cardId.slice(0, -'::typing'.length);
         const existingMeaning = cardsMap.get(meaningId);
-        let nextMeaning: StoredCard;
-        if (rating === Rating.Easy) {
-          nextMeaning = createKnownCard(meaningId, existingMeaning, settings.requestRetention, now);
-        } else {
-          const scheduler = createScheduler(settings.requestRetention);
-          const meaningCard = storedToCard(existingMeaning, now);
-          const meaningResult = scheduler.repeat(meaningCard, now)[rating];
-          nextMeaning = cardToStored(meaningId, meaningResult.card);
+        const isPendingCheck = Boolean(existing?.pendingKnownCheck);
+        if (!(isPendingCheck && rating !== Rating.Easy)) {
+          let nextMeaning: StoredCard;
+          if (rating === Rating.Easy) {
+            nextMeaning = createKnownCard(meaningId, existingMeaning, settings.requestRetention, now);
+          } else {
+            const scheduler = createScheduler(settings.requestRetention);
+            const meaningCard = storedToCard(existingMeaning, now);
+            const meaningResult = scheduler.repeat(meaningCard, now)[rating];
+            nextMeaning = cardToStored(meaningId, meaningResult.card);
+          }
+          cardsToSave.push(nextMeaning);
         }
-        cardsToSave.push(nextMeaning);
       }
 
       await db.transaction('rw', db.cards, db.reviewLogs, async () => {
