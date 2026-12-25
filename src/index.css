@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-paper: #faf8f4;
+  --color-surface: #ffffff;
+  --color-ink: #1c1b18;
+  --color-ink-muted: #656159;
+  --color-border-soft: #e7e2d8;
+
+  --color-der: #1d4ed8;
+  --color-der-bg: #eff6ff;
+  --color-der-border: #bfdbfe;
+
+  --color-die: #be123c;
+  --color-die-bg: #fff1f2;
+  --color-die-border: #fecdd3;
+
+  --color-das: #047857;
+  --color-das-bg: #ecfdf5;
+  --color-das-border: #a7f3d0;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Smooth flashcard reveal */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-in {
+  animation: cardIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out forwards;
+}
+
+/* Keyboard keycap badge */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 0.3rem;
+  border: 1px solid #d6d0c4;
+  background: #f5f2eb;
+  color: #57534e;
+  box-shadow: 0 1px 0 #d6d0c4;
+}
