@@ -60,6 +60,8 @@ function getSpeechTextForItem(item: StudyCardItem): string {
   return formatWordForSpeech(item.word.article, item.word.word);
 }
 
+const MAX_ACTIVE_RETRIES = 3;
+
 function selectNextCardId(
   map: Map<string, StoredCard>,
   skill: CardSkill,
@@ -71,7 +73,21 @@ function selectNextCardId(
   lastWasRetry: boolean,
   justAnsweredId: string | null
 ): { id: string | null; nextRetryQueue: RetryItem[]; isRetry: boolean } {
-  // Never serve two retry cards back-to-back while fresh cards are available
+  // If retry pile reached MAX_ACTIVE_RETRIES, clear one missed word before introducing new ones
+  if (retryQueue.length >= MAX_ACTIVE_RETRIES) {
+    const candidates = retryQueue.filter((item) => item.cardId !== justAnsweredId);
+    const pool = candidates.length > 0 ? candidates : retryQueue;
+    const oldest = [...pool].sort((a, b) => a.showAfter - b.showAfter)[0];
+    if (oldest) {
+      return {
+        id: oldest.cardId,
+        nextRetryQueue: retryQueue.filter((item) => item.cardId !== oldest.cardId),
+        isRetry: true,
+      };
+    }
+  }
+
+  // Otherwise, don't serve two retries back-to-back while fresh cards are available
   if (!lastWasRetry) {
     const readyIdx = retryQueue.findIndex(
       (item) => item.showAfter <= stepCount && item.cardId !== justAnsweredId
@@ -233,7 +249,7 @@ export function StudyView({
       const updatedRetry = retryQueue.filter((r) => r.cardId !== cardItem.cardId);
 
       if (rating === Rating.Again) {
-        updatedRetry.push({ cardId: cardItem.cardId, showAfter: nextStep + 3 });
+        updatedRetry.push({ cardId: cardItem.cardId, showAfter: nextStep + 2 });
       }
 
       const { id: nextId, nextRetryQueue, isRetry } = selectNextCardId(
