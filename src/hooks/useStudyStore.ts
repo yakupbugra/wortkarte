@@ -72,9 +72,20 @@ export function pickNextCardId(
   unlockedWordIds: Set<string>,
   excludeIds: Set<string>,
   level: VocabLevel,
-  now = new Date()
+  now = new Date(),
+  preferNew = false
 ): string | null {
   const items = getCardsForSkill(skill, category, unlockedWordIds, level);
+
+  if (preferNew) {
+    for (const item of items) {
+      if (excludeIds.has(item.cardId)) continue;
+      const c = cardsMap.get(item.cardId);
+      if (!c || c.state === State.New) {
+        return item.cardId;
+      }
+    }
+  }
 
   // Priority 1: earliest due non-known card
   let earliestDue: { id: string; time: number } | null = null;

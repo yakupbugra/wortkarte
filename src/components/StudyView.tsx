@@ -67,26 +67,46 @@ function selectNextCardId(
   unlockedWordIds: Set<string>,
   level: VocabLevel,
   retryQueue: RetryItem[],
-  stepCount: number
-): { id: string | null; nextRetryQueue: RetryItem[] } {
-  const readyIdx = retryQueue.findIndex((item) => item.showAfter <= stepCount);
-  if (readyIdx !== -1) {
-    const [picked] = retryQueue.splice(readyIdx, 1);
-    return { id: picked.cardId, nextRetryQueue: [...retryQueue] };
+  stepCount: number,
+  lastWasRetry: boolean,
+  justAnsweredId: string | null
+): { id: string | null; nextRetryQueue: RetryItem[]; isRetry: boolean } {
+  // Never serve two retry cards back-to-back while fresh cards are available
+  if (!lastWasRetry) {
+    const readyIdx = retryQueue.findIndex(
+      (item) => item.showAfter <= stepCount && item.cardId !== justAnsweredId
+    );
+    if (readyIdx !== -1) {
+      const nextRetry = [...retryQueue];
+      const [picked] = nextRetry.splice(readyIdx, 1);
+      return { id: picked.cardId, nextRetryQueue: nextRetry, isRetry: true };
+    }
   }
 
-  const waitingIds = new Set(retryQueue.map((r) => r.cardId));
-  const nextId = pickNextCardId(map, skill, category, unlockedWordIds, waitingIds, level, new Date());
+  const excludeIds = new Set(retryQueue.map((r) => r.cardId));
+  if (justAnsweredId) excludeIds.add(justAnsweredId);
+
+  const nextId = pickNextCardId(
+    map,
+    skill,
+    category,
+    unlockedWordIds,
+    excludeIds,
+    level,
+    new Date(),
+    lastWasRetry
+  );
   if (nextId) {
-    return { id: nextId, nextRetryQueue: retryQueue };
+    return { id: nextId, nextRetryQueue: retryQueue, isRetry: false };
   }
 
+  // Fallback when no other new/due cards exist: serve earliest waiting retry card
   if (retryQueue.length > 0) {
     const [first, ...rest] = [...retryQueue].sort((a, b) => a.showAfter - b.showAfter);
-    return { id: first.cardId, nextRetryQueue: rest };
+    return { id: first.cardId, nextRetryQueue: rest, isRetry: true };
   }
 
-  return { id: null, nextRetryQueue: [] };
+  return { id: null, nextRetryQueue: [], isRetry: false };
 }
 
 export function StudyView({
@@ -107,6 +127,7 @@ export function StudyView({
   );
   const [retryQueue, setRetryQueue] = useState<RetryItem[]>([]);
   const [stepCount, setStepCount] = useState(0);
+  const [lastWasRetry, setLastWasRetry] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [typedValue, setTypedValue] = useState('');
@@ -119,6 +140,7 @@ export function StudyView({
   useEffect(() => {
     setRetryQueue([]);
     setStepCount(0);
+    setLastWasRetry(false);
     setRevealed(false);
     setTypedValue('');
     setCheckResult(null);
@@ -208,31 +230,34 @@ export function StudyView({
       }
 
       const nextStep = stepCount + 1;
-      const updatedRetry = [...retryQueue];
+      const updatedRetry = retryQueue.filter((r) => r.cardId !== cardItem.cardId);
 
       if (rating === Rating.Again) {
-        updatedRetry.push({ cardId: cardItem.cardId, showAfter: nextStep + 2 });
+        updatedRetry.push({ cardId: cardItem.cardId, showAfter: nextStep + 3 });
       }
 
-      const { id: nextId, nextRetryQueue } = selectNextCardId(
+      const { id: nextId, nextRetryQueue, isRetry } = selectNextCardId(
         updatedMap,
         skill,
         category,
         updatedUnlocked,
         level,
         updatedRetry,
-        nextStep
+        nextStep,
+        lastWasRetry,
+        cardItem.cardId
       );
 
       setRetryQueue(nextRetryQueue);
       setStepCount(nextStep);
+      setLastWasRetry(isRetry);
       setCurrentId(nextId);
       setRevealed(false);
       setTypedValue('');
       setCheckResult(null);
       setAutoRated(null);
     },
-    [cardsMap, category, level, retryQueue, skill, stepCount, unlockedWordIds]
+    [cardsMap, category, lastWasRetry, level, retryQueue, skill, stepCount, unlockedWordIds]
   );
 
   const submitAutoRating = useCallback(
