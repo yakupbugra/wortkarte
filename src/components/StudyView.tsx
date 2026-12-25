@@ -279,19 +279,7 @@ export function StudyView({
   const submitAutoRating = useCallback(
     async (cardItem: StudyCardItem, result: AnswerCheckResult) => {
       if (submitting) return;
-      const isPendingKnownCheck =
-        cardItem.skill === 'typing' && Boolean(cardsMap.get(cardItem.cardId)?.pendingKnownCheck);
-
-      // For DE->EN "Already Know" 3-day checks in EN->DE:
-      // correct -> Already Know (Easy/Learned), wrong -> Good (instead of Again)
-      const rating: Grade = isPendingKnownCheck
-        ? result.status === 'correct'
-          ? Rating.Easy
-          : Rating.Good
-        : result.status === 'correct'
-          ? Rating.Good
-          : Rating.Again;
-
+      const rating: Grade = result.status === 'correct' ? Rating.Good : Rating.Again;
       const preview = previews.find((p) => p.rating === rating);
       setCheckResult(result);
       setRevealed(true);
@@ -300,52 +288,35 @@ export function StudyView({
         const nextStored = await onSubmitReview(cardItem.cardId, rating);
         setAutoRated({
           rating,
-          intervalLabel:
-            rating === Rating.Easy
-              ? 'Learned'
-              : (preview?.intervalLabel ?? (rating === Rating.Good ? '1d' : '1m')),
+          intervalLabel: preview?.intervalLabel ?? (rating === Rating.Good ? '1d' : '1m'),
           nextStored,
         });
       } finally {
         setSubmitting(false);
       }
     },
-    [cardsMap, onSubmitReview, previews, submitting]
+    [onSubmitReview, previews, submitting]
   );
 
   const handleCheckTyping = useCallback(() => {
     if (!item || revealed || submitting) return;
     if (!typedValue.trim()) {
-      const isPendingKnownCheck =
-        item.skill === 'typing' && Boolean(cardsMap.get(item.cardId)?.pendingKnownCheck);
-      void submitAutoRating(item, {
-        status: 'wrong',
-        message: isPendingKnownCheck
-          ? 'Answer shown — marked Good'
-          : 'Answer shown — marked Again',
-      });
+      void submitAutoRating(item, { status: 'wrong', message: 'Answer shown — marked Again' });
       return;
     }
     const res = checkTypingAnswer(item, typedValue);
     void submitAutoRating(item, res);
-  }, [cardsMap, item, revealed, submitAutoRating, submitting, typedValue]);
+  }, [item, revealed, submitAutoRating, submitting, typedValue]);
 
   const handleRevealFlashcard = useCallback(() => {
     if (!item || revealed || submitting) return;
     if (isTypingSkill) {
-      const isPendingKnownCheck =
-        item.skill === 'typing' && Boolean(cardsMap.get(item.cardId)?.pendingKnownCheck);
-      void submitAutoRating(item, {
-        status: 'wrong',
-        message: isPendingKnownCheck
-          ? 'Answer shown — marked Good'
-          : 'Answer shown — marked Again',
-      });
+      void submitAutoRating(item, { status: 'wrong', message: 'Answer shown — marked Again' });
       return;
     }
     setCheckResult(null);
     setRevealed(true);
-  }, [cardsMap, isTypingSkill, item, revealed, submitAutoRating, submitting]);
+  }, [isTypingSkill, item, revealed, submitAutoRating, submitting]);
 
   const handleNextAfterAutoRate = useCallback(() => {
     if (!item || !autoRated || submitting) return;
@@ -583,11 +554,6 @@ export function StudyView({
                 <span className="text-xs font-medium text-[#656159]">
                   {POS_LABELS[word.partOfSpeech]} · {word.category}
                 </span>
-                {storedCard?.pendingKnownCheck && (
-                  <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1d4ed8]">
-                    Known Check
-                  </span>
-                )}
                 {(!storedCard || storedCard.state === State.New) && (
                   <span className="rounded-full bg-[#dbeafe] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1d4ed8]">
                     New
@@ -1046,18 +1012,14 @@ export function StudyView({
               {autoRated && (
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
-                    autoRated.rating === Rating.Easy
-                      ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
-                      : autoRated.rating === Rating.Good
-                        ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
-                        : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
+                    autoRated.rating === Rating.Good
+                      ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
+                      : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
                   }`}
                 >
-                  {autoRated.rating === Rating.Easy
-                    ? 'Rated Already Know · Learned'
-                    : autoRated.rating === Rating.Good
-                      ? `Rated Good · next in ${autoRated.intervalLabel}`
-                      : `Rated Again · retry shortly`}
+                  {autoRated.rating === Rating.Good
+                    ? `Rated Good · next in ${autoRated.intervalLabel}`
+                    : `Rated Again · retry shortly`}
                 </span>
               )}
               <button
