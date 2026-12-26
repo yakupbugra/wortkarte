@@ -887,7 +887,7 @@ export function StudyView({
                         <XCircle className="h-4 w-4 shrink-0" />
                       )}
                       <span>
-                        {checkResult.status === 'wrong' && typedValue.trim()
+                        {typedValue.trim()
                           ? `You typed "${typedValue.trim()}" · ${checkResult.message}`
                           : checkResult.message}
                       </span>
