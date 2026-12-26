@@ -131,6 +131,31 @@ export interface AnswerCheckResult {
   message: string;
 }
 
+function levenshteinDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const prev = new Array<number>(n + 1);
+  const curr = new Array<number>(n + 1);
+  for (let j = 0; j <= n; j += 1) prev[j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= n; j += 1) prev[j] = curr[j];
+  }
+  return prev[n];
+}
+
+function getTypoThreshold(target: string): number {
+  if (target.length <= 1) return 0;
+  if (target.length <= 4) return 1;
+  return 2;
+}
+
 export function checkTypingAnswer(item: StudyCardItem, rawInput: string): AnswerCheckResult {
   const typed = normalizeGermanInput(rawInput);
   if (!typed) {
@@ -174,16 +199,27 @@ export function checkTypingAnswer(item: StudyCardItem, rawInput: string): Answer
     }
     if (typed === bareWord) {
       return {
-        status: 'almost',
-        message: `Word is right — don't forget the article: ${item.word.article} ${item.word.word}`,
+        status: 'wrong',
+        message: `Missing article — expected: ${item.word.article} ${item.word.word}`,
       };
     }
     const parts = typed.split(' ');
-    if (parts.length === 2 && ['der', 'die', 'das'].includes(parts[0]) && parts[1] === bareWord) {
-      return {
-        status: 'wrong',
-        message: `Wrong article — it's ${item.word.article} ${item.word.word}`,
-      };
+    if (parts.length >= 2 && ['der', 'die', 'das'].includes(parts[0])) {
+      const typedArticle = parts[0];
+      const typedNoun = parts.slice(1).join(' ');
+      if (typedArticle !== item.word.article) {
+        return {
+          status: 'wrong',
+          message: `Wrong article — it's ${item.word.article} ${item.word.word}`,
+        };
+      }
+      const dist = levenshteinDistance(typedNoun, bareWord);
+      if (dist > 0 && dist <= getTypoThreshold(bareWord)) {
+        return {
+          status: 'almost',
+          message: `Minor typo (${dist} letter${dist === 1 ? '' : 's'}) — ${item.word.article} ${item.word.word}`,
+        };
+      }
     }
     return { status: 'wrong', message: `Expected: ${item.word.article} ${item.word.word}` };
   }
@@ -191,9 +227,25 @@ export function checkTypingAnswer(item: StudyCardItem, rawInput: string): Answer
   if (typed === bareWord) {
     return { status: 'correct', message: 'Exact match!' };
   }
-  const variants = item.word.word.split('/').map((v) => normalizeGermanInput(v));
-  if (variants.length > 1 && variants.some((v) => v && v === typed)) {
+  const variants = item.word.word
+    .split('/')
+    .map((v) => normalizeGermanInput(v))
+    .filter(Boolean);
+  if (variants.length > 1 && variants.some((v) => v === typed)) {
     return { status: 'correct', message: `Correct! (${item.word.word})` };
+  }
+  let bestDist = Infinity;
+  for (const v of variants) {
+    const d = levenshteinDistance(typed, v);
+    if (d < bestDist && d <= getTypoThreshold(v)) {
+      bestDist = d;
+    }
+  }
+  if (bestDist > 0 && Number.isFinite(bestDist)) {
+    return {
+      status: 'almost',
+      message: `Minor typo (${bestDist} letter${bestDist === 1 ? '' : 's'}) — ${item.word.word}`,
+    };
   }
   return { status: 'wrong', message: `Expected: ${item.word.word}` };
 }

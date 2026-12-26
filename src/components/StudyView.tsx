@@ -322,7 +322,12 @@ export function StudyView({
   const submitAutoRating = useCallback(
     async (cardItem: StudyCardItem, result: AnswerCheckResult) => {
       if (submitting) return;
-      const rating: Grade = result.status === 'correct' ? Rating.Good : Rating.Again;
+      const rating: Grade =
+        result.status === 'correct'
+          ? Rating.Good
+          : isWritingMode && result.status === 'almost'
+            ? Rating.Hard
+            : Rating.Again;
       const intervalLabel = getIntervalForRating(
         cardsMap.get(cardItem.cardId),
         rating,
@@ -343,7 +348,7 @@ export function StudyView({
         setSubmitting(false);
       }
     },
-    [cardsMap, isUnifiedStudy, onSubmitReview, settings.requestRetention, submitting]
+    [cardsMap, isUnifiedStudy, isWritingMode, onSubmitReview, settings.requestRetention, submitting]
   );
 
   const handleCheckTyping = useCallback(() => {
@@ -1052,12 +1057,16 @@ export function StudyView({
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
                     autoRated.rating === Rating.Good
                       ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
-                      : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
+                      : autoRated.rating === Rating.Hard
+                        ? 'border-[#fde68a] bg-[#fffbeb] text-[#b45309]'
+                        : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
                   }`}
                 >
                   {autoRated.rating === Rating.Good
                     ? `Rated Good · next in ${autoRated.intervalLabel}`
-                    : `Rated Again · retry in ${autoRated.intervalLabel}`}
+                    : autoRated.rating === Rating.Hard
+                      ? `Minor typo (Hard) · next in ${autoRated.intervalLabel}`
+                      : `Rated Again · retry in ${autoRated.intervalLabel}`}
                 </span>
               )}
               <button
