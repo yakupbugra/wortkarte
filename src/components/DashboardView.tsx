@@ -1,5 +1,6 @@
-import { ArrowRight, BookOpenCheck, CheckCircle2, Flame, Lock, Target } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Check, CheckCircle2, Flame, Lock, Target } from 'lucide-react';
 import { getCategoriesForLevel, LEVELS, WORDS_BY_LEVEL } from '../data/goetheA1';
+import { LEVEL_THEMES } from '../lib/format';
 import { State } from '../lib/fsrs';
 import { SKILL_META } from '../lib/studyCards';
 import type { CardSkill, StoredCard, VocabLevel } from '../types';
@@ -29,41 +30,98 @@ export function DashboardView({
   const maxBar = Math.max(5, ...stats.last7Days.map((d) => d.count));
   const levelCategories = getCategoriesForLevel(selectedLevel);
   const levelWords = WORDS_BY_LEVEL[selectedLevel];
+  const levelTheme = LEVEL_THEMES[selectedLevel];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+      {/* Prominent Course Selector */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748b]">
+            Active Course
+          </h2>
+          <span className="text-xs font-medium text-[#64748b]">
+            Select your German level
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          {LEVELS.map((lvl) => {
+            const active = lvl === selectedLevel;
+            const lt = LEVEL_THEMES[lvl];
+            const total = WORDS_BY_LEVEL[lvl].length;
+            let seen = 0;
+            for (const w of WORDS_BY_LEVEL[lvl]) {
+              const c = cardsMap.get(w.id);
+              if (c && c.state !== State.New) seen += 1;
+            }
+            const pct = total > 0 ? Math.round((seen / total) * 100) : 0;
+
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => onSelectLevel(lvl)}
+                aria-pressed={active}
+                className={`group relative overflow-hidden rounded-2xl border p-3.5 text-left transition-all sm:p-4 ${
+                  active
+                    ? `${lt.bg} ${lt.border} ring-2 ${lt.ring} shadow-sm`
+                    : 'border-[#e2e8f0] bg-white hover:border-[#cbd5e1] hover:shadow-sm'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex h-8 min-w-10 items-center justify-center rounded-xl px-2 font-display text-sm font-bold ${
+                      active ? `${lt.solidBg} ${lt.solidText}` : `${lt.bg} ${lt.text}`
+                    }`}
+                  >
+                    {lvl}
+                  </span>
+                  {active && (
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full ${lt.solidBg} text-white`}
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2.5 text-sm font-bold text-[#0f172a]">{lt.subtitle}</div>
+                <div className="mt-0.5 text-[11px] font-medium text-[#64748b]">
+                  {seen}/{total} words · {pct}%
+                </div>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-inset ring-[#e2e8f0]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${lt.solidBg}`}
+                    style={{ width: `${Math.min(100, pct)}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Hero section */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#e7e2d8] bg-white p-6 shadow-[0_2px_20px_-6px_rgba(28,27,24,0.06)] sm:p-10">
-        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+      <section className="relative overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.08)] sm:p-9">
+        <div
+          className={`pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full opacity-40 blur-3xl ${levelTheme.bg}`}
+        />
+        <div className="relative flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-full border border-[#e7e2d8] bg-[#faf8f4] p-1">
-                {LEVELS.map((lvl) => {
-                  const active = lvl === selectedLevel;
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => onSelectLevel(lvl)}
-                      className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                        active
-                          ? 'bg-[#1c1b18] text-[#faf8f4]'
-                          : 'text-[#656159] hover:text-[#1c1b18]'
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-xs font-medium text-[#656159]">
-                German {selectedLevel} · {stats.totalWords} words
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${levelTheme.bg} ${levelTheme.text} ${levelTheme.border}`}
+              >
+                <span className={`h-2 w-2 rounded-full ${levelTheme.dot}`} />
+                German {selectedLevel} · {levelTheme.subtitle}
+              </span>
+              <span className="text-xs font-semibold text-[#64748b]">
+                {stats.totalWords} words
               </span>
             </div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-[#1c1b18] sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#0f172a] sm:text-4xl">
               {stats.dueNowCount > 0 ? (
                 <>
-                  <span className="text-[#1d4ed8]">{stats.dueNowCount}</span>{' '}
+                  <span className="text-[#4f46e5]">{stats.dueNowCount}</span>{' '}
                   {stats.dueNowCount === 1 ? 'word' : 'words'} due for review.
                 </>
               ) : stats.newCount > 0 ? (
@@ -72,7 +130,7 @@ export function DashboardView({
                 <>All caught up for now.</>
               )}
             </h1>
-            <p className="max-w-lg text-sm leading-relaxed text-[#656159] sm:text-base">
+            <p className="max-w-lg text-sm leading-relaxed text-[#475569] sm:text-base">
               {stats.dueNowCount > 0
                 ? `Standard FSRS-6 scheduling. New or missed words appear as Flashcards; known words continue as Writing.`
                 : stats.newCount > 0
@@ -80,46 +138,53 @@ export function DashboardView({
                   : 'Every word is scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onStartExercise('meaning', null)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-3 text-sm font-semibold text-[#faf8f4] shadow-sm transition-all hover:bg-[#312f2a] active:scale-[0.99]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-indigo-500/25 transition-all hover:bg-[#4338ca] active:scale-[0.99]"
               >
                 <span>
                   {availableCount > 0
                     ? stats.reviewedTodayCount > 0
-                      ? 'Continue Study'
-                      : 'Start Study'
-                    : 'Open Study'}
+                      ? `Continue ${selectedLevel} Study`
+                      : `Start ${selectedLevel} Study`
+                    : `Open ${selectedLevel} Study`}
                 </span>
                 <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onBrowseWords()}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-sm font-semibold text-[#334155] transition-colors hover:bg-[#f1f5f9] hover:text-[#0f172a]"
+              >
+                Browse Words
               </button>
             </div>
           </div>
 
           {/* Deck Progress */}
-          <div className="flex shrink-0 flex-row items-center gap-6 rounded-2xl border border-[#e7e2d8] bg-[#faf8f4] p-5 md:flex-col md:items-start md:gap-4">
+          <div className="flex shrink-0 flex-row items-center gap-6 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-5 md:flex-col md:items-start md:gap-4">
             <div>
-              <div className="text-xs font-medium uppercase tracking-wider text-[#656159]">
-                Deck Progress
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                {selectedLevel} Progress
               </div>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-display text-3xl font-semibold text-[#1c1b18]">
+                <span className="font-display text-3xl font-bold text-[#0f172a]">
                   {overallProgress}%
                 </span>
-                <span className="text-xs text-[#656159]">
+                <span className="text-xs font-medium text-[#64748b]">
                   {startedTotal}/{stats.totalWords} seen
                 </span>
               </div>
-              <div className="mt-2 h-2 w-40 overflow-hidden rounded-full bg-[#e7e2d8]">
+              <div className="mt-2 h-2 w-40 overflow-hidden rounded-full bg-[#e2e8f0]">
                 <div
-                  className="h-full rounded-full bg-[#1c1b18] transition-all duration-500"
+                  className={`h-full rounded-full transition-all duration-500 ${levelTheme.solidBg}`}
                   style={{ width: `${Math.min(100, overallProgress)}%` }}
                 />
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
               <span className="rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 text-[#1d4ed8]">
                 der · m
               </span>
@@ -137,8 +202,8 @@ export function DashboardView({
       {/* Exercises */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Exercises</h2>
-          <span className="text-xs text-[#656159]">
+          <h2 className="font-display text-lg font-bold text-[#0f172a]">Exercises</h2>
+          <span className="text-xs font-medium text-[#64748b]">
             Study: Flashcard → Writing · Plurals &amp; Verbs unlock after your first correct answer
           </span>
         </div>
@@ -154,34 +219,34 @@ export function DashboardView({
                 key={sp.skill}
                 type="button"
                 onClick={() => onStartExercise(sp.skill, null)}
-                className="group rounded-2xl border border-[#e7e2d8] bg-white p-4 text-left transition-all hover:border-[#c9c2b4] hover:shadow-sm"
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 text-left transition-all hover:border-[#a5b4fc] hover:shadow-md"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}>
+                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}>
                     {meta.shortLabel}
                   </span>
                   {locked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f5f2eb] px-2 py-0.5 text-[10px] font-semibold text-[#8a8478]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[10px] font-bold text-[#64748b]">
                       <Lock className="h-2.5 w-2.5" />
                       Locked
                     </span>
                   ) : sp.due > 0 ? (
-                    <span className="rounded-full bg-[#dbeafe] px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
+                    <span className="rounded-full bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-bold text-[#4338ca]">
                       {sp.due} due
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-3 text-sm font-semibold text-[#1c1b18] group-hover:text-[#1d4ed8]">
+                <div className="mt-3 text-base font-bold text-[#0f172a] group-hover:text-[#4f46e5]">
                   {meta.label}
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#656159]">
+                <div className="mt-0.5 text-xs text-[#64748b]">
                   {isGated
                     ? `${sp.total} unlocked (${sp.fullTotal} total)`
                     : `${sp.seen}/${sp.total} seen · ${sp.mastered} mastered`}
                 </div>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#efebe2]">
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
                   <div
-                    className="h-full rounded-full bg-[#1c1b18] transition-all duration-300"
+                    className="h-full rounded-full bg-[#4f46e5] transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -221,10 +286,10 @@ export function DashboardView({
 
       {/* Activity + Categories */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-[#e7e2d8] bg-white p-5">
+        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-[#1c1b18]">7-Day Activity</h2>
-            <span className="text-xs font-medium text-[#656159]">
+            <h2 className="font-display text-lg font-bold text-[#0f172a]">7-Day Activity</h2>
+            <span className="text-xs font-semibold text-[#64748b]">
               {stats.last7Days.reduce((sum, d) => sum + d.count, 0)} total
             </span>
           </div>
@@ -233,24 +298,24 @@ export function DashboardView({
               const heightPct = day.count > 0 ? Math.max(12, Math.round((day.count / maxBar) * 100)) : 4;
               return (
                 <div key={`${day.label}-${idx}`} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="text-[11px] font-medium text-[#656159]">
+                  <span className="text-[11px] font-semibold text-[#64748b]">
                     {day.count > 0 ? day.count : ''}
                   </span>
                   <div className="flex h-24 w-full items-end">
                     <div
-                      className={`w-full rounded-t-md transition-all duration-300 ${
+                      className={`w-full rounded-t-lg transition-all duration-300 ${
                         day.count === 0
-                          ? 'bg-[#efebe2]'
+                          ? 'bg-[#f1f5f9]'
                           : day.isToday
-                            ? 'bg-[#1d4ed8]'
-                            : 'bg-[#1c1b18]/80'
+                            ? 'bg-[#4f46e5]'
+                            : 'bg-[#94a3b8]'
                       }`}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
                   <span
-                    className={`text-[11px] font-medium ${
-                      day.isToday ? 'font-semibold text-[#1d4ed8]' : 'text-[#656159]'
+                    className={`text-[11px] font-semibold ${
+                      day.isToday ? 'text-[#4f46e5]' : 'text-[#64748b]'
                     }`}
                   >
                     {day.label}
@@ -261,13 +326,15 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#e7e2d8] bg-white p-5 lg:col-span-2">
+        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Topics</h2>
+            <h2 className="font-display text-lg font-bold text-[#0f172a]">
+              {selectedLevel} Topics
+            </h2>
             <button
               type="button"
               onClick={() => onBrowseWords()}
-              className="text-xs font-semibold text-[#1d4ed8] hover:underline"
+              className="text-xs font-bold text-[#4f46e5] hover:underline"
             >
               Browse all words →
             </button>
@@ -291,25 +358,25 @@ export function DashboardView({
                   key={category}
                   type="button"
                   onClick={() => onStartExercise('meaning', category)}
-                  className="group rounded-xl border border-[#e7e2d8] bg-[#faf8f4] p-3.5 text-left transition-all hover:border-[#c9c2b4] hover:bg-white"
+                  className="group rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5 text-left transition-all hover:border-[#a5b4fc] hover:bg-white"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[#1c1b18] group-hover:text-[#1d4ed8]">
+                    <span className="text-sm font-semibold text-[#0f172a] group-hover:text-[#4f46e5]">
                       {category}
                     </span>
                     {due > 0 ? (
-                      <span className="rounded-full bg-[#dbeafe] px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
+                      <span className="rounded-full bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-bold text-[#4338ca]">
                         {due} due
                       </span>
                     ) : (
-                      <span className="text-[11px] font-medium text-[#656159]">
+                      <span className="text-[11px] font-semibold text-[#64748b]">
                         {seen}/{wordsInCat.length}
                       </span>
                     )}
                   </div>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e7e2d8]">
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
                     <div
-                      className="h-full rounded-full bg-[#059669] transition-all duration-300"
+                      className={`h-full rounded-full transition-all duration-300 ${levelTheme.solidBg}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -332,15 +399,15 @@ interface StatTileProps {
 
 function StatTile({ icon: Icon, label, value, sub }: StatTileProps) {
   return (
-    <div className="rounded-2xl border border-[#e7e2d8] bg-white p-4">
-      <div className="flex items-center gap-2 text-xs font-medium text-[#656159]">
-        <Icon className="h-3.5 w-3.5 text-[#8a8478]" />
+    <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#64748b]">
+        <Icon className="h-3.5 w-3.5 text-[#6366f1]" />
         <span>{label}</span>
       </div>
-      <div className="mt-2 font-display text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
+      <div className="mt-2 font-display text-2xl font-bold text-[#0f172a] sm:text-3xl">
         {value}
       </div>
-      <div className="mt-0.5 text-xs text-[#656159]">{sub}</div>
+      <div className="mt-0.5 text-xs text-[#64748b]">{sub}</div>
     </div>
   );
 }

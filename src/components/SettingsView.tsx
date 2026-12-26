@@ -56,10 +56,10 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold text-[#0f172a] sm:text-3xl">
             Settings
           </h1>
-          <p className="mt-1 text-sm text-[#656159]">
+          <p className="mt-1 text-sm text-[#64748b]">
             Tune your daily study pace and FSRS scheduler. Stored locally in your browser.
           </p>
         </div>
@@ -90,7 +90,7 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#656159] hover:text-[#1c1b18]"
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#64748b] hover:text-[#0f172a]"
             >
               Cancel
             </button>
@@ -111,12 +111,12 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
       )}
 
       {/* Scheduler settings */}
-      <section className="space-y-6 rounded-2xl border border-[#e7e2d8] bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#1c1b18]">FSRS Scheduler</h2>
+      <section className="space-y-6 rounded-2xl border border-[#e2e8f0] bg-white p-6">
+        <h2 className="font-display text-lg font-semibold text-[#0f172a]">FSRS Scheduler</h2>
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-[#1c1b18]" htmlFor="retention">
+            <label className="text-sm font-semibold text-[#0f172a]" htmlFor="retention">
               Target Retention
             </label>
             <span className="rounded-lg bg-[#eff6ff] px-2.5 py-0.5 font-mono text-sm font-semibold text-[#1d4ed8]">
@@ -133,23 +133,23 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
             onChange={(e) =>
               void onUpdateSettings({ requestRetention: parseFloat(e.target.value) })
             }
-            className="mt-2.5 w-full accent-[#1c1b18]"
+            className="mt-2.5 w-full accent-[#0f172a]"
           />
-          <p className="mt-1.5 text-xs text-[#656159]">
+          <p className="mt-1.5 text-xs text-[#64748b]">
             Higher retention (e.g. 95% before an exam) schedules more frequent reviews. Default is
             90%.
           </p>
         </div>
 
-        <p className="border-t border-[#f1ede4] pt-4 text-xs text-[#656159]">
+        <p className="border-t border-[#e2e8f0] pt-4 text-xs text-[#64748b]">
           Continuous study mode is active — there is no daily word limit. Due reviews always come
           first, followed by unseen words for as long as you want to study.
         </p>
       </section>
 
       {/* Study preferences */}
-      <section className="space-y-4 rounded-2xl border border-[#e7e2d8] bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Study Preferences</h2>
+      <section className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-6">
+        <h2 className="font-display text-lg font-semibold text-[#0f172a]">Study Preferences</h2>
 
         <ToggleRow
           label="Show article (der/die/das) on card front"
@@ -158,7 +158,7 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
           onChange={(checked) => void onUpdateSettings({ showArticleHint: checked })}
         />
 
-        <div className="border-t border-[#f1ede4] pt-4">
+        <div className="border-t border-[#e2e8f0] pt-4">
           <ToggleRow
             label="Auto-pronounce German words"
             description="Uses your browser's German (de-DE) text-to-speech voice when a card appears."
@@ -167,12 +167,12 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
           />
         </div>
 
-        <div className="border-t border-[#f1ede4] pt-4">
+        <div className="border-t border-[#e2e8f0] pt-4">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-[#1c1b18]" htmlFor="speech-rate">
+            <label className="text-sm font-semibold text-[#0f172a]" htmlFor="speech-rate">
               Speech Speed
             </label>
-            <span className="rounded-lg bg-[#f5f2eb] px-2.5 py-0.5 font-mono text-sm font-semibold text-[#1c1b18]">
+            <span className="rounded-lg bg-[#f1f5f9] px-2.5 py-0.5 font-mono text-sm font-semibold text-[#0f172a]">
               {(settings.speechRate ?? 0.78).toFixed(2)}×
             </span>
           </div>
@@ -184,18 +184,18 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
             step={0.01}
             value={settings.speechRate ?? 0.78}
             onChange={(e) => void onUpdateSettings({ speechRate: parseFloat(e.target.value) })}
-            className="mt-2.5 w-full accent-[#1c1b18]"
+            className="mt-2.5 w-full accent-[#0f172a]"
           />
-          <p className="mt-1.5 text-xs text-[#656159]">
+          <p className="mt-1.5 text-xs text-[#64748b]">
             Default is 0.78× for clearer German pronunciation. Lower it further if words feel fast.
           </p>
         </div>
       </section>
 
       {/* Data backup */}
-      <section className="space-y-4 rounded-2xl border border-[#e7e2d8] bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Local Backup</h2>
-        <p className="text-xs text-[#656159]">
+      <section className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-6">
+        <h2 className="font-display text-lg font-semibold text-[#0f172a]">Local Backup</h2>
+        <p className="text-xs text-[#64748b]">
           Your progress is stored only in this browser&apos;s IndexedDB. Export a JSON file to back
           up or move to another device.
         </p>
@@ -204,7 +204,7 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
           <button
             type="button"
             onClick={() => void handleExport()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2 text-sm font-semibold text-[#0f172a] hover:bg-[#e2e8f0]"
           >
             <Download className="h-4 w-4" />
             Export JSON
@@ -213,7 +213,7 @@ export function SettingsView({ settings, onUpdateSettings, onReloadStore }: Sett
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2 text-sm font-semibold text-[#0f172a] hover:bg-[#e2e8f0]"
           >
             <Upload className="h-4 w-4" />
             Import JSON
@@ -246,8 +246,8 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <div className="text-sm font-semibold text-[#1c1b18]">{label}</div>
-        <div className="mt-0.5 text-xs text-[#656159]">{description}</div>
+        <div className="text-sm font-semibold text-[#0f172a]">{label}</div>
+        <div className="mt-0.5 text-xs text-[#64748b]">{description}</div>
       </div>
       <button
         type="button"
@@ -255,7 +255,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? 'bg-[#1c1b18]' : 'bg-[#d6d0c4]'
+          checked ? 'bg-[#0f172a]' : 'bg-[#cbd5e1]'
         }`}
       >
         <span

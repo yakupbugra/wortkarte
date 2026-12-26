@@ -90,7 +90,7 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#faf8f4] text-sm text-[#656159]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb] text-sm font-medium text-[#64748b]">
         Loading your German deck…
       </div>
     );
@@ -101,9 +101,13 @@ export function App() {
   const verbDueCount = stats.skillStats.find((s) => s.skill === 'conjugation')?.due ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#faf8f4] text-[#1c1b18]">
+    <div className="min-h-screen bg-[#f4f6fb] text-[#0f172a]">
       <Navbar
         view={view}
+        selectedLevel={selectedLevel}
+        onSelectLevel={(lvl) => {
+          void updateSettings({ selectedLevel: lvl });
+        }}
         onNavigate={handleNavigate}
         studyDueCount={stats.dueNowCount}
         pluralDueCount={pluralDueCount}

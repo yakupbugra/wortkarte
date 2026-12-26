@@ -18,7 +18,7 @@ import {
   State,
   type Grade,
 } from '../lib/fsrs';
-import { formatIntervalShort, getArticleTheme, POS_LABELS } from '../lib/format';
+import { formatIntervalShort, getArticleTheme, LEVEL_THEMES, POS_LABELS } from '../lib/format';
 import { formatWordForSpeech, speakGerman, stopGermanSpeech } from '../lib/speech';
 import {
   checkTypingAnswer,
@@ -469,29 +469,31 @@ export function StudyView({
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-[#656159] transition-colors hover:bg-[#efebe2] hover:text-[#1c1b18]"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-[#64748b] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Exit</span>
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-[#e7e2d8] bg-white px-2 py-1 text-xs font-bold text-[#1c1b18]">
-            {level}
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold shadow-sm ${LEVEL_THEMES[level].solidBg} ${LEVEL_THEMES[level].solidText}`}
+          >
+            {level} · {LEVEL_THEMES[level].subtitle}
           </span>
           <span
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
               isUnifiedStudy
                 ? isWritingMode
                   ? 'bg-[#eff6ff] text-[#1d4ed8]'
-                  : 'bg-[#f5f2eb] text-[#57534e]'
+                  : 'bg-[#f1f5f9] text-[#475569]'
                 : meta.badgeClass
             }`}
           >
             {isUnifiedStudy ? (isWritingMode ? 'Writing' : 'Flashcard') : meta.label}
           </span>
           {category && (
-            <span className="rounded-lg border border-[#e7e2d8] bg-white px-2.5 py-1 text-xs font-medium text-[#1c1b18]">
+            <span className="rounded-lg border border-[#e2e8f0] bg-white px-2.5 py-1 text-xs font-medium text-[#0f172a]">
               {category}
             </span>
           )}
@@ -500,16 +502,16 @@ export function StudyView({
 
       {/* Empty / Locked / Caught-up state */}
       {!item || !word ? (
-        <div className="animate-card-in mt-8 rounded-3xl border border-[#e7e2d8] bg-white p-8 text-center shadow-sm sm:p-10">
+        <div className="animate-card-in mt-8 rounded-3xl border border-[#e2e8f0] bg-white p-8 text-center shadow-sm sm:p-10">
           {isGated && deckCounts.total === 0 ? (
             <>
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f5f2eb] text-[#8a8478]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f1f5f9] text-[#64748b]">
                 <Lock className="h-7 w-7" />
               </div>
-              <h2 className="mt-5 font-display text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
+              <h2 className="mt-5 font-display text-2xl font-semibold text-[#0f172a] sm:text-3xl">
                 No {skill === 'plural' ? 'nouns' : 'verbs'} unlocked yet
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#656159]">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#64748b]">
                 Answer {skill === 'plural' ? 'nouns with plurals' : 'verbs'} correctly at least
                 once in <strong>Study</strong> to unlock them here.
               </p>
@@ -517,7 +519,7 @@ export function StudyView({
                 <button
                   type="button"
                   onClick={() => onGoToExercise('meaning')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-5 py-2.5 text-sm font-semibold text-[#f8fafc] hover:bg-[#1e293b]"
                 >
                   <span>Start Study</span>
                   <ArrowRight className="h-4 w-4" />
@@ -529,10 +531,10 @@ export function StudyView({
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ecfdf5] text-[#059669]">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h2 className="mt-5 font-display text-3xl font-semibold text-[#1c1b18]">
+              <h2 className="mt-5 font-display text-3xl font-semibold text-[#0f172a]">
                 All caught up in {meta.label}!
               </h2>
-              <p className="mt-2 text-sm text-[#656159]">
+              <p className="mt-2 text-sm text-[#64748b]">
                 {deckCounts.nextDueAt
                   ? `Next review here is due in ${formatIntervalShort(new Date(), deckCounts.nextDueAt)}.`
                   : 'All cards are scheduled ahead.'}
@@ -543,7 +545,7 @@ export function StudyView({
                   <button
                     type="button"
                     onClick={() => onGoToExercise('meaning')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-5 py-2.5 text-sm font-semibold text-[#f8fafc] hover:bg-[#1e293b]"
                   >
                     <span>Continue Study</span>
                     <ArrowRight className="h-4 w-4" />
@@ -552,7 +554,7 @@ export function StudyView({
                 <button
                   type="button"
                   onClick={onExit}
-                  className="rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
+                  className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-sm font-semibold text-[#0f172a] hover:bg-[#e2e8f0]"
                 >
                   Back to Today
                 </button>
@@ -565,7 +567,7 @@ export function StudyView({
           {/* Live queue bar */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#e7e2d8] bg-white px-2.5 py-0.5 text-[#1c1b18]">
+              <span className="rounded-full border border-[#e2e8f0] bg-white px-2.5 py-0.5 text-[#0f172a]">
                 {reviewedTodayCount} today
               </span>
               {deckCounts.due + retryQueue.filter((r) => r.cardId !== item.cardId).length > 0 && (
@@ -573,14 +575,14 @@ export function StudyView({
                   {deckCounts.due + retryQueue.filter((r) => r.cardId !== item.cardId).length} due
                 </span>
               )}
-              <span className="text-[#656159]">{deckCounts.unseen} new</span>
+              <span className="text-[#64748b]">{deckCounts.unseen} new</span>
             </div>
-            <span className="text-[11px] text-[#8a8478]">
+            <span className="text-[11px] text-[#64748b]">
               {deckCounts.seen}/{deckCounts.total} {isGated ? 'unlocked seen' : 'seen'}
             </span>
           </div>
 
-          <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-[#e7e2d8]">
+          <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
             <div
               className="h-full rounded-full bg-[#059669] transition-all duration-300"
               style={{
@@ -598,12 +600,12 @@ export function StudyView({
             className={`animate-card-in overflow-hidden rounded-3xl border bg-white shadow-[0_6px_30px_-10px_rgba(28,27,24,0.08)] transition-colors ${
               revealed && word.article && isUnifiedStudy
                 ? getArticleTheme(word.article).border
-                : 'border-[#e7e2d8]'
+                : 'border-[#e2e8f0]'
             }`}
           >
-            <div className="flex items-center justify-between border-b border-[#f1ede4] px-5 py-3 sm:px-8">
+            <div className="flex items-center justify-between border-b border-[#e2e8f0] px-5 py-3 sm:px-8">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-[#656159]">
+                <span className="text-xs font-medium text-[#64748b]">
                   {POS_LABELS[word.partOfSpeech]} · {word.category}
                 </span>
                 {(!storedCard || storedCard.state === State.New) && (
@@ -624,7 +626,7 @@ export function StudyView({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                     settings.autoSpeak
                       ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#dbeafe]'
-                      : 'border-[#e7e2d8] bg-[#faf8f4] text-[#8a8478] hover:bg-[#efebe2] hover:text-[#1c1b18]'
+                      : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
                   }`}
                 >
                   {settings.autoSpeak ? (
@@ -646,7 +648,7 @@ export function StudyView({
                     )
                   }
                   title="Listen (R)"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#faf8f4] px-2.5 py-1 text-xs font-medium text-[#57534e] transition-colors hover:bg-[#efebe2] hover:text-[#1c1b18]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 py-1 text-xs font-medium text-[#475569] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Listen</span>
@@ -665,15 +667,15 @@ export function StudyView({
                         {word.article}
                       </span>
                     )}
-                    <h2 className="font-display text-4xl font-semibold tracking-tight text-[#1c1b18] sm:text-5xl">
+                    <h2 className="font-display text-4xl font-semibold tracking-tight text-[#0f172a] sm:text-5xl">
                       {word.word}
                     </h2>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#57534e]">
+                      <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
                         {POS_LABELS[word.partOfSpeech]}
                       </span>
                       {word.category && (
-                        <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#656159]">
+                        <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-medium text-[#64748b]">
                           {word.category}
                         </span>
                       )}
@@ -681,15 +683,15 @@ export function StudyView({
                   </div>
 
                   {!revealed && (
-                    <div className="mx-auto mt-6 inline-flex max-w-lg items-center gap-2.5 rounded-2xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-left">
-                      <p className="text-sm font-medium text-[#44403c] sm:text-base">
+                    <div className="mx-auto mt-6 inline-flex max-w-lg items-center gap-2.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-left">
+                      <p className="text-sm font-medium text-[#334155] sm:text-base">
                         {word.exampleDe}
                       </p>
                       <button
                         type="button"
                         onClick={() => speakGerman(word.exampleDe)}
                         title="Play example sentence"
-                        className="shrink-0 rounded-lg p-1.5 text-[#656159] transition-colors hover:bg-[#efebe2] hover:text-[#1c1b18]"
+                        className="shrink-0 rounded-lg p-1.5 text-[#64748b] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -700,33 +702,33 @@ export function StudyView({
 
               {isWritingMode && (
                 <>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                     Write in German{word.article ? ' (with der / die / das)' : ''}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    <h2 className="font-display text-3xl font-semibold tracking-tight text-[#1c1b18] sm:text-4xl">
+                    <h2 className="font-display text-3xl font-semibold tracking-tight text-[#0f172a] sm:text-4xl">
                       {word.english}
                     </h2>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#57534e]">
+                      <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
                         {POS_LABELS[word.partOfSpeech]}
                       </span>
                       {word.category && (
-                        <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#656159]">
+                        <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-medium text-[#64748b]">
                           {word.category}
                         </span>
                       )}
                     </div>
                   </div>
                   {word.word.includes('/') && !revealed && (
-                    <p className="mt-2 text-xs text-[#8a8478]">Any single form is accepted</p>
+                    <p className="mt-2 text-xs text-[#64748b]">Any single form is accepted</p>
                   )}
                 </>
               )}
 
               {skill === 'plural' && (
                 <>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                     What is the plural?
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
@@ -737,45 +739,45 @@ export function StudyView({
                         {word.article}
                       </span>
                     )}
-                    <h2 className="font-display text-4xl font-semibold text-[#1c1b18] sm:text-5xl">
+                    <h2 className="font-display text-4xl font-semibold text-[#0f172a] sm:text-5xl">
                       {word.word}
                     </h2>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#57534e]">
+                      <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
                         {POS_LABELS[word.partOfSpeech]}
                       </span>
                       {word.category && (
-                        <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#656159]">
+                        <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-medium text-[#64748b]">
                           {word.category}
                         </span>
                       )}
                     </div>
                   </div>
-                  <p className="mt-2 text-sm text-[#656159]">{word.english}</p>
+                  <p className="mt-2 text-sm text-[#64748b]">{word.english}</p>
                 </>
               )}
 
               {skill === 'conjugation' && item.pronoun && (
                 <>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                     Präsens Conjugation
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    <h2 className="font-display text-4xl font-semibold text-[#1c1b18] sm:text-5xl">
+                    <h2 className="font-display text-4xl font-semibold text-[#0f172a] sm:text-5xl">
                       {word.word}
                     </h2>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#57534e]">
+                      <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
                         {POS_LABELS[word.partOfSpeech]}
                       </span>
                       {word.category && (
-                        <span className="rounded-md border border-[#e7e2d8] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#656159]">
+                        <span className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-medium text-[#64748b]">
                           {word.category}
                         </span>
                       )}
                     </div>
                   </div>
-                  <p className="mt-1 text-sm text-[#656159]">{word.english}</p>
+                  <p className="mt-1 text-sm text-[#64748b]">{word.english}</p>
                   <div className="mt-5 inline-flex items-center gap-2 rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-2 text-lg font-semibold text-[#047857]">
                     <span>{getPronounLabel(item.pronoun)}</span>
                     <span className="font-normal text-[#059669]/60">___</span>
@@ -808,7 +810,7 @@ export function StudyView({
                             ? 'der / die / das ...'
                             : 'type German word...'
                     }
-                    className="w-full rounded-2xl border border-[#d6d0c4] bg-[#faf8f4] px-4 py-3.5 text-center text-lg font-medium text-[#1c1b18] placeholder-[#9c968b] focus:border-[#1c1b18] focus:bg-white focus:outline-none"
+                    className="w-full rounded-2xl border border-[#cbd5e1] bg-[#f8fafc] px-4 py-3.5 text-center text-lg font-medium text-[#0f172a] placeholder-[#94a3b8] focus:border-[#0f172a] focus:bg-white focus:outline-none"
                   />
 
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -817,7 +819,7 @@ export function StudyView({
                         key={ch}
                         type="button"
                         onClick={() => insertChar(ch)}
-                        className="h-8 min-w-8 rounded-lg border border-[#e7e2d8] bg-[#faf8f4] px-2 text-sm font-medium text-[#44403c] transition-colors hover:bg-[#efebe2]"
+                        className="h-8 min-w-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2 text-sm font-medium text-[#334155] transition-colors hover:bg-[#e2e8f0]"
                       >
                         {ch}
                       </button>
@@ -827,7 +829,7 @@ export function StudyView({
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-3 text-sm font-semibold text-[#faf8f4] shadow-sm transition-all hover:bg-[#312f2a]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-5 py-3 text-sm font-semibold text-[#f8fafc] shadow-sm transition-all hover:bg-[#1e293b]"
                     >
                       <CornerDownLeft className="h-4 w-4" />
                       <span>{typedValue.trim() ? 'Check Answer' : 'Show Answer'}</span>
@@ -836,7 +838,7 @@ export function StudyView({
                       <button
                         type="button"
                         onClick={handleRevealFlashcard}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-3 text-sm font-semibold text-[#57534e] hover:bg-[#efebe2]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-sm font-semibold text-[#475569] hover:bg-[#e2e8f0]"
                       >
                         <Eye className="h-4 w-4" />
                         <span>Flip</span>
@@ -851,7 +853,7 @@ export function StudyView({
                   <button
                     type="button"
                     onClick={handleRevealFlashcard}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1c1b18] px-6 py-4 text-sm font-semibold text-[#faf8f4] shadow-sm transition-all hover:bg-[#312f2a] sm:w-auto sm:min-w-[220px]"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0f172a] px-6 py-4 text-sm font-semibold text-[#f8fafc] shadow-sm transition-all hover:bg-[#1e293b] sm:w-auto sm:min-w-[220px]"
                   >
                     <Eye className="h-4 w-4" />
                     <span>Show Answer</span>
@@ -863,7 +865,7 @@ export function StudyView({
               )}
 
               {revealed && (
-                <div className="animate-fade-in mt-7 border-t border-[#f1ede4] pt-6 text-left">
+                <div className="animate-fade-in mt-7 border-t border-[#e2e8f0] pt-6 text-left">
                   {checkResult && (
                     <div
                       className={`mb-5 flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium ${
@@ -889,16 +891,16 @@ export function StudyView({
 
                   {isUnifiedStudy && !isWritingMode && (
                     <div className="text-center">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                         English Meaning
                       </div>
-                      <div className="mt-1.5 text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
+                      <div className="mt-1.5 text-2xl font-semibold text-[#0f172a] sm:text-3xl">
                         {word.english}
                       </div>
                       {word.plural && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f5f2eb] px-3 py-1 text-xs font-medium text-[#57534e]">
+                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f1f5f9] px-3 py-1 text-xs font-medium text-[#475569]">
                           <span>Plural:</span>
-                          <span className="font-semibold text-[#1c1b18]">die {word.plural}</span>
+                          <span className="font-semibold text-[#0f172a]">die {word.plural}</span>
                         </div>
                       )}
                     </div>
@@ -906,7 +908,7 @@ export function StudyView({
 
                   {isWritingMode && (
                     <div className="text-center">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                         German Answer
                       </div>
                       <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
@@ -917,14 +919,14 @@ export function StudyView({
                             {word.article}
                           </span>
                         )}
-                        <span className="font-display text-3xl font-semibold text-[#1c1b18] sm:text-4xl">
+                        <span className="font-display text-3xl font-semibold text-[#0f172a] sm:text-4xl">
                           {word.word}
                         </span>
                       </div>
                       {word.plural && (
-                        <div className="mt-2 text-xs text-[#656159]">
+                        <div className="mt-2 text-xs text-[#64748b]">
                           Plural:{' '}
-                          <span className="font-semibold text-[#1c1b18]">die {word.plural}</span>
+                          <span className="font-semibold text-[#0f172a]">die {word.plural}</span>
                         </div>
                       )}
                     </div>
@@ -932,14 +934,14 @@ export function StudyView({
 
                   {skill === 'plural' && (
                     <div className="text-center">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                         Plural Form
                       </div>
                       <div className="mt-2 flex flex-wrap items-baseline justify-center gap-2.5">
                         <span className="rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3 py-1 font-display text-2xl font-medium text-[#be123c]">
                           die
                         </span>
-                        <span className="font-display text-3xl font-semibold text-[#1c1b18] sm:text-4xl">
+                        <span className="font-display text-3xl font-semibold text-[#0f172a] sm:text-4xl">
                           {word.plural}
                         </span>
                       </div>
@@ -949,7 +951,7 @@ export function StudyView({
                   {skill === 'conjugation' && item.pronoun && item.expectedForm && (
                     <div>
                       <div className="text-center">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
                           Correct Form
                         </div>
                         <div className="mt-1.5 font-display text-3xl font-semibold text-[#047857]">
@@ -958,7 +960,7 @@ export function StudyView({
                       </div>
 
                       {VERB_CONJUGATIONS[word.id] && (
-                        <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-1.5 rounded-2xl border border-[#e7e2d8] bg-[#faf8f4] p-3 text-xs">
+                        <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-1.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-xs">
                           {PRONOUNS.map((p) => {
                             const form = VERB_CONJUGATIONS[word.id]?.[p.key];
                             if (!form) return null;
@@ -969,11 +971,11 @@ export function StudyView({
                                 className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
                                   active
                                     ? 'bg-[#d1fae5] font-semibold text-[#047857]'
-                                    : 'text-[#57534e]'
+                                    : 'text-[#475569]'
                                 }`}
                               >
                                 <span className="opacity-75">{p.label}</span>
-                                <span className="font-semibold text-[#1c1b18]">{form}</span>
+                                <span className="font-semibold text-[#0f172a]">{form}</span>
                               </div>
                             );
                           })}
@@ -982,17 +984,17 @@ export function StudyView({
                     </div>
                   )}
 
-                  <div className="mt-6 rounded-2xl border border-[#e7e2d8] bg-[#faf8f4] p-4 sm:p-5">
+                  <div className="mt-6 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-base font-medium text-[#1c1b18]">{word.exampleDe}</p>
-                        <p className="mt-1 text-sm text-[#656159]">{word.exampleEn}</p>
+                        <p className="text-base font-medium text-[#0f172a]">{word.exampleDe}</p>
+                        <p className="mt-1 text-sm text-[#64748b]">{word.exampleEn}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakGerman(word.exampleDe)}
                         title="Play example sentence"
-                        className="shrink-0 rounded-lg border border-[#e7e2d8] bg-white p-2 text-[#57534e] transition-colors hover:bg-[#efebe2] hover:text-[#1c1b18]"
+                        className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white p-2 text-[#475569] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                       >
                         <Volume2 className="h-4 w-4" />
                       </button>
@@ -1000,16 +1002,16 @@ export function StudyView({
                   </div>
 
                   {(word.note || (storedCard && storedCard.reps > 0)) && (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#656159]">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748b]">
                       {word.note ? (
-                        <span className="rounded-lg bg-[#f5f2eb] px-2.5 py-1 font-medium text-[#57534e]">
+                        <span className="rounded-lg bg-[#f1f5f9] px-2.5 py-1 font-medium text-[#475569]">
                           Note: {word.note}
                         </span>
                       ) : (
                         <span />
                       )}
                       {storedCard && storedCard.reps > 0 && (
-                        <span className="font-mono text-[11px] text-[#8a8478]">
+                        <span className="font-mono text-[11px] text-[#64748b]">
                           D {storedCard.difficulty.toFixed(1)} · S {storedCard.stability.toFixed(1)}d ·{' '}
                           {storedCard.reps} reps
                         </span>
@@ -1073,7 +1075,7 @@ export function StudyView({
                 type="button"
                 disabled={!autoRated || submitting}
                 onClick={handleNextAfterAutoRate}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1c1b18] px-6 py-3 text-sm font-semibold text-[#faf8f4] shadow-sm transition-all hover:bg-[#312f2a] disabled:opacity-60 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0f172a] px-6 py-3 text-sm font-semibold text-[#f8fafc] shadow-sm transition-all hover:bg-[#1e293b] disabled:opacity-60 sm:w-auto"
               >
                 <span>Next Card</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1084,7 +1086,7 @@ export function StudyView({
             </div>
           )}
 
-          <div className="mt-6 hidden items-center justify-center gap-4 text-[11px] text-[#8a8478] sm:flex">
+          <div className="mt-6 hidden items-center justify-center gap-4 text-[11px] text-[#64748b] sm:flex">
             {isTypingPrompt ? (
               <span className="flex items-center gap-1">
                 <kbd className="kbd">Enter</kbd> Check / Next
