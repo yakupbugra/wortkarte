@@ -121,6 +121,22 @@ export function pickNextCardId(
     }
   }
 
+  // Priority 3 (Writing mode): allow continuous practice of actively studied words
+  // even before their FSRS due time arrives (soonest-due / weakest first).
+  if (skill === 'typing') {
+    let soonest: { id: string; time: number } | null = null;
+    for (const item of items) {
+      if (excludeIds.has(item.cardId)) continue;
+      const c = cardsMap.get(item.cardId);
+      if (!c || c.state === State.New || c.known) continue;
+      const dueTime = new Date(c.due).getTime();
+      if (!soonest || dueTime < soonest.time) {
+        soonest = { id: item.cardId, time: dueTime };
+      }
+    }
+    if (soonest) return soonest.id;
+  }
+
   return null;
 }
 
