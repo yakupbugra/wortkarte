@@ -108,7 +108,6 @@ export function App() {
         {view === 'words' && (
           <WordBrowserView
             cardsMap={cardsMap}
-            requestRetention={settings.requestRetention}
             initialCategory={browserCategory}
             onResetCard={resetCard}
           />

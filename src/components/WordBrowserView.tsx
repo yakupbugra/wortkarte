@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { RotateCcw, Search, Volume2 } from 'lucide-react';
 import { A1_CATEGORIES, ALL_WORDS, LEVELS } from '../data/goetheA1';
-import { getCardStatusLabel, getRetrievabilityPercent } from '../lib/fsrs';
+import { getCardStatusLabel } from '../lib/fsrs';
 import { getArticleTheme, POS_LABELS } from '../lib/format';
 import { formatWordForSpeech, speakGerman } from '../lib/speech';
 import type { StoredCard, VocabLevel } from '../types';
 
 interface WordBrowserViewProps {
   cardsMap: Map<string, StoredCard>;
-  requestRetention: number;
   initialCategory?: string;
   onResetCard: (wordId: string) => Promise<void>;
 }
@@ -23,7 +22,6 @@ const STATUS_BADGES: Record<string, string> = {
 
 export function WordBrowserView({
   cardsMap,
-  requestRetention,
   initialCategory = 'All',
   onResetCard,
 }: WordBrowserViewProps) {
@@ -165,7 +163,6 @@ export function WordBrowserView({
                 const theme = getArticleTheme(w.article);
                 const card = cardsMap.get(w.id);
                 const status = getCardStatusLabel(card);
-                const retrievability = getRetrievabilityPercent(card, requestRetention);
                 const dueLabel =
                   card && card.known
                     ? 'Already known'
@@ -243,12 +240,8 @@ export function WordBrowserView({
                           />
                         </div>
                       )}
-                      {card && (card.reps > 0 || card.known) && (
-                        <div className="mt-1 font-mono text-[10px] text-[#8a8478]">
-                          {dueLabel ? `${dueLabel} · ` : ''}
-                          S {card.stability.toFixed(1)}d · D {card.difficulty.toFixed(1)}
-                          {retrievability !== null ? ` · R ${retrievability}%` : ''}
-                        </div>
+                      {dueLabel && !card?.known && (
+                        <div className="mt-1 text-[11px] text-[#8a8478]">{dueLabel}</div>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
