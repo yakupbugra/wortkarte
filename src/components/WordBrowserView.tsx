@@ -207,16 +207,36 @@ export function WordBrowserView({
                     </td>
                     <td className="px-4 py-3 text-xs text-[#656159]">{w.category}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGES[status]}`}
-                      >
-                        {status}
-                      </span>
-                      {(dueLabel || retrievability !== null) && (
-                        <div className="mt-1 text-[11px] text-[#8a8478]">
-                          {dueLabel}
-                          {dueLabel && retrievability !== null ? ' · ' : ''}
-                          {retrievability !== null ? `${retrievability}%` : ''}
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGES[status]}`}
+                        >
+                          {status}
+                        </span>
+                        {retrievability !== null && (
+                          <span className="text-[11px] font-semibold text-[#1c1b18]">
+                            {retrievability}%
+                          </span>
+                        )}
+                      </div>
+                      {retrievability !== null && (
+                        <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-[#efebe2]">
+                          <div
+                            className={`h-full rounded-full ${
+                              retrievability >= 85
+                                ? 'bg-[#059669]'
+                                : retrievability >= 65
+                                  ? 'bg-[#d97706]'
+                                  : 'bg-[#e11d48]'
+                            }`}
+                            style={{ width: `${Math.min(100, retrievability)}%` }}
+                          />
+                        </div>
+                      )}
+                      {card && (card.reps > 0 || card.known) && (
+                        <div className="mt-1 font-mono text-[10px] text-[#8a8478]">
+                          {dueLabel ? `${dueLabel} · ` : ''}
+                          S {card.stability.toFixed(1)}d · D {card.difficulty.toFixed(1)}
                         </div>
                       )}
                     </td>

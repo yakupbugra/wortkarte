@@ -174,34 +174,14 @@ export function useStudyStore() {
         };
       }
 
-      // Asymmetric sync: EN → DE (typing) also updates DE → EN (meaning),
-      // while DE → EN never affects EN → DE.
-      const cardsToSave: StoredCard[] = [nextStored];
-      if (cardId.endsWith('::typing')) {
-        const meaningId = cardId.slice(0, -'::typing'.length);
-        const existingMeaning = cardsMap.get(meaningId);
-        let nextMeaning: StoredCard;
-        if (rating === Rating.Easy) {
-          nextMeaning = createKnownCard(meaningId, existingMeaning, settings.requestRetention, now);
-        } else {
-          const scheduler = createScheduler(settings.requestRetention);
-          const meaningCard = storedToCard(existingMeaning, now);
-          const meaningResult = scheduler.repeat(meaningCard, now)[rating];
-          nextMeaning = cardToStored(meaningId, meaningResult.card);
-        }
-        cardsToSave.push(nextMeaning);
-      }
-
       await db.transaction('rw', db.cards, db.reviewLogs, async () => {
-        await db.cards.bulkPut(cardsToSave);
+        await db.cards.put(nextStored);
         await db.reviewLogs.add(logEntry);
       });
 
       setCardsMap((prev) => {
         const next = new Map(prev);
-        for (const c of cardsToSave) {
-          next.set(c.wordId, c);
-        }
+        next.set(cardId, nextStored);
         return next;
       });
       setReviewLogs((prev) => [...prev, logEntry]);
@@ -227,22 +207,16 @@ export function useStudyStore() {
   }, []);
 
   // Words unlocked for Plurals (#3) and Verbs (#4):
-  // must have an active base card (not reset) AND be rated Good or Already Know at least once in DE→EN or EN→DE
+  // must exist in cardsMap (not reset) AND be rated Good or Already Know at least once in DE→EN or EN→DE
   const unlockedWordIds = useMemo(() => {
     const set = new Set<string>();
     for (const [id, card] of cardsMap.entries()) {
-      if (id.endsWith('::typing') && card.known) {
-        set.add(id.slice(0, -'::typing'.length));
-      } else if (!id.includes('::') && card.known) {
-        set.add(id);
-      }
+      if (id.includes('::')) continue;
+      if (card.known) set.add(id);
     }
     for (const log of reviewLogs) {
-      if (log.rating !== Rating.Good && log.rating !== Rating.Easy) continue;
-      if (log.wordId.endsWith('::typing')) {
-        const baseId = log.wordId.slice(0, -'::typing'.length);
-        if (cardsMap.has(log.wordId) || cardsMap.has(baseId)) set.add(baseId);
-      } else if (!log.wordId.includes('::') && cardsMap.has(log.wordId)) {
+      if (log.wordId.includes('::')) continue;
+      if ((log.rating === Rating.Good || log.rating === Rating.Easy) && cardsMap.has(log.wordId)) {
         set.add(log.wordId);
       }
     }

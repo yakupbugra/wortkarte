@@ -23,13 +23,13 @@ export const SKILL_META: Record<
     label: 'DE → EN',
     shortLabel: 'Flashcard',
     badgeClass: 'bg-[#f5f2eb] text-[#57534e]',
-    description: 'German to English recognition flashcards',
+    description: 'German to English flashcards (shared with EN → DE)',
   },
   typing: {
     label: 'EN → DE',
     shortLabel: 'Typing',
     badgeClass: 'bg-[#eff6ff] text-[#1d4ed8]',
-    description: 'Write the German word (also updates DE → EN)',
+    description: 'Write the German word (shared with DE → EN)',
   },
   plural: {
     label: 'Plurals',
@@ -46,8 +46,8 @@ export const SKILL_META: Record<
 };
 
 export function makeCardId(wordId: string, skill: CardSkill, pronoun?: PronounKey): string {
-  // meaning uses bare word.id for backward compat; typing has its own cardId so DE→EN does not mark EN→DE as known
-  if (skill === 'meaning') return wordId;
+  // DE → EN (meaning) and EN → DE (typing) share the same FSRS card ID
+  if (skill === 'meaning' || skill === 'typing') return wordId;
   if (skill === 'conjugation' && pronoun) return `${wordId}::conj::${pronoun}`;
   return `${wordId}::${skill}`;
 }

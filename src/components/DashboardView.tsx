@@ -74,7 +74,7 @@ export function DashboardView({
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-[#656159] sm:text-base">
               {stats.dueNowCount > 0
-                ? `EN → DE updates DE → EN automatically. Rate words Good or Already Know to unlock Plurals and Verb conjugations.`
+                ? `DE → EN and EN → DE share the same FSRS schedule. Rate words Good or Already Know to unlock Plurals and Verb conjugations.`
                 : stats.newCount > 0
                   ? `No session limits — ${stats.newCount} unseen Goethe A1 word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS saves every card.`
                   : 'Every word is learned or scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
@@ -147,7 +147,7 @@ export function DashboardView({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Exercises</h2>
           <span className="text-xs text-[#656159]">
-            EN → DE updates DE → EN (not vice versa) · Plurals &amp; Verbs unlock after Good / Already Know
+            DE → EN &amp; EN → DE share progress · Plurals &amp; Verbs unlock after Good / Already Know
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
