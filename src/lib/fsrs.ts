@@ -126,13 +126,13 @@ export function getIntervalForRating(
  * Flashcard (DE -> EN) or Writing prompt (EN -> DE).
  *
  * Rules:
- * - New cards or cards failed last time (Again) -> always Flashcard.
- * - After a success (Good / Easy) -> alternates Card <-> Writing.
+ * - New cards or cards failed last time (Again) -> Flashcard.
+ * - After any success (Good / Easy) -> Writing.
  */
 export function getPromptModeForCard(stored: StoredCard | undefined): 'card' | 'writing' {
   if (!stored || stored.state === State.New) return 'card';
   if (stored.lastRating === Rating.Again) return 'card';
-  return stored.lastMode === 'card' ? 'writing' : 'card';
+  return 'writing';
 }
 
 export function getCardStatusLabel(

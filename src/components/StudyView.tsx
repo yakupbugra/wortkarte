@@ -322,9 +322,7 @@ export function StudyView({
   const submitAutoRating = useCallback(
     async (cardItem: StudyCardItem, result: AnswerCheckResult) => {
       if (submitting) return;
-      // Writing success in unified Study earns Rating.Easy (higher FSRS-6 boost than Flashcard's Good)
-      const successRating: Grade = isWritingMode ? Rating.Easy : Rating.Good;
-      const rating: Grade = result.status === 'correct' ? successRating : Rating.Again;
+      const rating: Grade = result.status === 'correct' ? Rating.Good : Rating.Again;
       const intervalLabel = getIntervalForRating(
         cardsMap.get(cardItem.cardId),
         rating,
@@ -345,7 +343,7 @@ export function StudyView({
         setSubmitting(false);
       }
     },
-    [cardsMap, isUnifiedStudy, isWritingMode, onSubmitReview, settings.requestRetention, submitting]
+    [cardsMap, isUnifiedStudy, onSubmitReview, settings.requestRetention, submitting]
   );
 
   const handleCheckTyping = useCallback(() => {
@@ -1052,18 +1050,14 @@ export function StudyView({
               {autoRated && (
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
-                    autoRated.rating === Rating.Easy
-                      ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
-                      : autoRated.rating === Rating.Good
-                        ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
-                        : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
+                    autoRated.rating === Rating.Good
+                      ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
+                      : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
                   }`}
                 >
-                  {autoRated.rating === Rating.Easy
-                    ? `Writing bonus (Easy) · next in ${autoRated.intervalLabel}`
-                    : autoRated.rating === Rating.Good
-                      ? `Rated Good · next in ${autoRated.intervalLabel}`
-                      : `Rated Again · retry in ${autoRated.intervalLabel}`}
+                  {autoRated.rating === Rating.Good
+                    ? `Rated Good · next in ${autoRated.intervalLabel}`
+                    : `Rated Again · retry in ${autoRated.intervalLabel}`}
                 </span>
               )}
               <button

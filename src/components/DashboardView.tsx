@@ -74,7 +74,7 @@ export function DashboardView({
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-[#656159] sm:text-base">
               {stats.dueNowCount > 0
-                ? `Standard FSRS-6 scheduling. Words alternate between Flashcard and Writing as you get them right, unlocking Plurals and Verbs.`
+                ? `Standard FSRS-6 scheduling. New or missed words appear as Flashcards; known words continue as Writing.`
                 : stats.newCount > 0
                   ? `No session limits — ${stats.newCount} unseen word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS-6 saves every card.`
                   : 'Every word is scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
@@ -139,7 +139,7 @@ export function DashboardView({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Exercises</h2>
           <span className="text-xs text-[#656159]">
-            Study alternates Card ↔ Writing · Plurals &amp; Verbs unlock after your first correct answer
+            Study: Flashcard → Writing · Plurals &amp; Verbs unlock after your first correct answer
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

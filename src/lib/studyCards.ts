@@ -21,9 +21,9 @@ export const SKILL_META: Record<
 > = {
   meaning: {
     label: 'Study',
-    shortLabel: 'Card ↔ Write',
+    shortLabel: 'Card → Write',
     badgeClass: 'bg-[#eff6ff] text-[#1d4ed8]',
-    description: 'Alternates Flashcard (DE → EN) and Writing (EN → DE) with standard FSRS-6',
+    description: 'Flashcard (DE → EN) until known, then Writing (EN → DE) with standard FSRS-6',
   },
   plural: {
     label: 'Plurals',
