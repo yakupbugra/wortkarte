@@ -452,7 +452,7 @@ export function StudyView({
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#656159]">
                 Rate {skill === 'plural' ? 'nouns with plurals' : 'verbs'} as{' '}
                 <strong>Good</strong> or <strong>Already Know</strong> at least once in{' '}
-                <strong>DE → EN</strong> or <strong>EN → DE</strong> to unlock them here.
+                <strong>Flashcard</strong> or <strong>Writing</strong> to unlock them here.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -460,7 +460,7 @@ export function StudyView({
                   onClick={() => onGoToExercise('meaning')}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
                 >
-                  <span>Start DE → EN</span>
+                  <span>Start Flashcard</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <button
@@ -468,7 +468,7 @@ export function StudyView({
                   onClick={() => onGoToExercise('typing')}
                   className="rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
                 >
-                  EN → DE Typing
+                  Writing
                 </button>
               </div>
             </>
@@ -484,7 +484,7 @@ export function StudyView({
                 {deckCounts.nextDueAt
                   ? `Next review here is due in ${formatIntervalShort(new Date(), deckCounts.nextDueAt)}.`
                   : 'Every card here has been marked as learned.'}
-                {isGated && ' Learn more words in DE → EN or EN → DE to unlock more cards.'}
+                {isGated && ' Learn more words in Flashcard or Writing to unlock more cards.'}
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 {isGated && (
@@ -493,7 +493,7 @@ export function StudyView({
                     onClick={() => onGoToExercise('meaning')}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
                   >
-                    <span>Learn more in DE → EN</span>
+                    <span>Learn more in Flashcard</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 )}

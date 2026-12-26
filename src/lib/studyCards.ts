@@ -20,28 +20,28 @@ export const SKILL_META: Record<
   { label: string; shortLabel: string; badgeClass: string; description: string }
 > = {
   meaning: {
-    label: 'DE → EN',
-    shortLabel: 'Flashcard',
+    label: 'Flashcard',
+    shortLabel: 'DE → EN',
     badgeClass: 'bg-[#f5f2eb] text-[#57534e]',
-    description: 'German to English flashcards (shared with EN → DE)',
+    description: 'German to English flashcards (shared with Writing)',
   },
   typing: {
-    label: 'EN → DE',
-    shortLabel: 'Typing',
+    label: 'Writing',
+    shortLabel: 'EN → DE',
     badgeClass: 'bg-[#eff6ff] text-[#1d4ed8]',
-    description: 'Write the German word (shared with DE → EN)',
+    description: 'Write the German word (shared with Flashcard)',
   },
   plural: {
     label: 'Plurals',
     shortLabel: 'Plural',
     badgeClass: 'bg-[#fff1f2] text-[#be123c]',
-    description: 'Unlocked after Good / Already Know in DE → EN or EN → DE',
+    description: 'Unlocked after Good / Already Know in Flashcard or Writing',
   },
   conjugation: {
     label: 'Verbs',
     shortLabel: 'Präsens',
     badgeClass: 'bg-[#ecfdf5] text-[#047857]',
-    description: 'Unlocked after Good / Already Know in DE → EN or EN → DE',
+    description: 'Unlocked after Good / Already Know in Flashcard or Writing',
   },
 };
 

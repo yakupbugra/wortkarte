@@ -74,9 +74,9 @@ export function DashboardView({
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-[#656159] sm:text-base">
               {stats.dueNowCount > 0
-                ? `DE → EN and EN → DE share the same FSRS schedule. Rate words Good or Already Know to unlock Plurals and Verb conjugations.`
+                ? `Flashcard and Writing share the same FSRS schedule. Rate words Good or Already Know to unlock Plurals and Verb conjugations.`
                 : stats.newCount > 0
-                  ? `No session limits — ${stats.newCount} unseen Goethe A1 word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS saves every card.`
+                  ? `No session limits — ${stats.newCount} unseen word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS saves every card.`
                   : 'Every word is learned or scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
             </p>
 
@@ -89,9 +89,9 @@ export function DashboardView({
                 <span>
                   {availableCount > 0
                     ? stats.reviewedTodayCount > 0
-                      ? 'Continue DE → EN'
-                      : 'Start DE → EN'
-                    : 'Open DE → EN'}
+                      ? 'Continue Flashcard'
+                      : 'Start Flashcard'
+                    : 'Open Flashcard'}
                 </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -101,7 +101,7 @@ export function DashboardView({
                 className="inline-flex items-center gap-2 rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-3 text-sm font-semibold text-[#1c1b18] transition-colors hover:bg-[#efebe2]"
               >
                 <Keyboard className="h-4 w-4 text-[#1d4ed8]" />
-                <span>EN → DE Typing</span>
+                <span>Writing</span>
               </button>
             </div>
           </div>
@@ -147,7 +147,7 @@ export function DashboardView({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Exercises</h2>
           <span className="text-xs text-[#656159]">
-            DE → EN &amp; EN → DE share progress · Plurals &amp; Verbs unlock after Good / Already Know
+            Flashcard &amp; Writing share progress · Plurals &amp; Verbs unlock after Good / Already Know
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
