@@ -10,7 +10,14 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import { getRatingPreviews, Rating, State, type Grade } from '../lib/fsrs';
+import {
+  getIntervalForRating,
+  getPromptModeForCard,
+  getRatingPreviews,
+  Rating,
+  State,
+  type Grade,
+} from '../lib/fsrs';
 import { formatIntervalShort, getArticleTheme, POS_LABELS } from '../lib/format';
 import { formatWordForSpeech, speakGerman, stopGermanSpeech } from '../lib/speech';
 import {
@@ -42,7 +49,7 @@ interface StudyViewProps {
   unlockedWordIds: Set<string>;
   settings: AppSettings;
   reviewedTodayCount: number;
-  onSubmitReview: (cardId: string, rating: Grade) => Promise<StoredCard>;
+  onSubmitReview: (cardId: string, rating: Grade, mode?: 'card' | 'writing') => Promise<StoredCard>;
   onToggleAutoSpeak: (next: boolean) => void;
   onGoToExercise: (skill: CardSkill) => void;
   onExit: () => void;
@@ -87,7 +94,7 @@ function selectNextCardId(
     }
   }
 
-  // Otherwise, don't serve two retries back-to-back while fresh cards are available
+  // Don't serve two retries back-to-back while fresh cards are available
   if (!lastWasRetry) {
     const readyIdx = retryQueue.findIndex(
       (item) => item.showAfter <= stepCount && item.cardId !== justAnsweredId
@@ -141,6 +148,22 @@ export function StudyView({
   const [currentId, setCurrentId] = useState<string | null>(() =>
     pickNextCardId(cardsMap, skill, category, unlockedWordIds, new Set(), level, new Date())
   );
+  // Active prompt mode for unified Study flow ('card' = DE->EN, 'writing' = EN->DE)
+  // Locked per card view so it doesn't flicker right after submitting a review.
+  const [activeMode, setActiveMode] = useState<'card' | 'writing'>(() => {
+    if (skill !== 'meaning') return 'writing';
+    const initialId = pickNextCardId(
+      cardsMap,
+      skill,
+      category,
+      unlockedWordIds,
+      new Set(),
+      level,
+      new Date()
+    );
+    return getPromptModeForCard(initialId ? cardsMap.get(initialId) : undefined);
+  });
+
   const [retryQueue, setRetryQueue] = useState<RetryItem[]>([]);
   const [stepCount, setStepCount] = useState(0);
   const [lastWasRetry, setLastWasRetry] = useState(false);
@@ -148,12 +171,25 @@ export function StudyView({
   const [submitting, setSubmitting] = useState(false);
   const [typedValue, setTypedValue] = useState('');
   const [checkResult, setCheckResult] = useState<AnswerCheckResult | null>(null);
-  const [autoRated, setAutoRated] = useState<{ rating: Grade; intervalLabel: string; nextStored: StoredCard } | null>(null);
+  const [autoRated, setAutoRated] = useState<{
+    rating: Grade;
+    intervalLabel: string;
+    nextStored: StoredCard;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastSpokenRef = useRef<string | null>(null);
 
   // Reset cursor when switching exercise, level, or category
   useEffect(() => {
+    const nextId = pickNextCardId(
+      cardsMap,
+      skill,
+      category,
+      unlockedWordIds,
+      new Set(),
+      level,
+      new Date()
+    );
     setRetryQueue([]);
     setStepCount(0);
     setLastWasRetry(false);
@@ -162,8 +198,11 @@ export function StudyView({
     setCheckResult(null);
     setAutoRated(null);
     lastSpokenRef.current = null;
-    setCurrentId(
-      pickNextCardId(cardsMap, skill, category, unlockedWordIds, new Set(), level, new Date())
+    setCurrentId(nextId);
+    setActiveMode(
+      skill === 'meaning'
+        ? getPromptModeForCard(nextId ? cardsMap.get(nextId) : undefined)
+        : 'writing'
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skill, level, category]);
@@ -171,8 +210,10 @@ export function StudyView({
   const item = currentId ? getCardItem(skill, currentId) : null;
   const word = item?.word ?? null;
   const storedCard = currentId ? cardsMap.get(currentId) : undefined;
-  const isTypingSkill = skill !== 'meaning';
-  const isGated = skill === 'typing' || skill === 'plural' || skill === 'conjugation';
+  const isUnifiedStudy = skill === 'meaning';
+  const isWritingMode = isUnifiedStudy && activeMode === 'writing';
+  const isTypingPrompt = skill !== 'meaning' || isWritingMode;
+  const isGated = skill === 'plural' || skill === 'conjugation';
 
   const deckCounts = useMemo(
     () => getDeckCounts(cardsMap, skill, category, unlockedWordIds, level, new Date()),
@@ -180,25 +221,25 @@ export function StudyView({
   );
 
   const previews = useMemo(() => {
-    if (!currentId) return [];
+    if (!currentId || isTypingPrompt) return [];
     return getRatingPreviews(storedCard, settings.requestRetention, new Date());
-  }, [currentId, storedCard, settings.requestRetention]);
+  }, [currentId, isTypingPrompt, storedCard, settings.requestRetention]);
 
   useEffect(() => {
-    if (isTypingSkill && !revealed && item) {
+    if (isTypingPrompt && !revealed && item) {
       const t = window.setTimeout(() => {
         inputRef.current?.focus();
       }, 40);
       return () => window.clearTimeout(t);
     }
-  }, [isTypingSkill, revealed, item, stepCount]);
+  }, [isTypingPrompt, revealed, item, stepCount]);
 
   useEffect(() => {
     if (!item || !settings.autoSpeak) return;
     const shouldSpeak =
-      (item.skill === 'meaning' && !revealed && stepCount > 0) ||
+      (isUnifiedStudy && !isWritingMode && !revealed && stepCount > 0) ||
       (item.skill === 'plural' && !revealed && stepCount > 0) ||
-      (revealed && (item.skill === 'typing' || item.skill === 'conjugation' || item.skill === 'plural'));
+      (revealed && (isWritingMode || item.skill === 'conjugation' || item.skill === 'plural'));
 
     if (!shouldSpeak) return;
 
@@ -207,14 +248,14 @@ export function StudyView({
         ? formatWordForSpeech(item.word.article, item.word.word)
         : getSpeechTextForItem(item);
 
-    const token = `${item.cardId}-${item.skill}-${stepCount}-${revealed ? 'back' : 'front'}`;
+    const token = `${item.cardId}-${item.skill}-${activeMode}-${stepCount}-${revealed ? 'back' : 'front'}`;
     if (lastSpokenRef.current === token) return;
     lastSpokenRef.current = token;
     const timer = window.setTimeout(() => {
       speakGerman(text);
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [item, settings.autoSpeak, stepCount, revealed]);
+  }, [item, settings.autoSpeak, stepCount, revealed, isUnifiedStudy, isWritingMode, activeMode]);
 
   useEffect(() => {
     return () => {
@@ -238,10 +279,7 @@ export function StudyView({
       updatedMap.set(cardItem.cardId, nextStored);
 
       const updatedUnlocked = new Set(unlockedWordIds);
-      if (
-        (skill === 'meaning' || skill === 'typing') &&
-        (rating === Rating.Good || rating === Rating.Easy)
-      ) {
+      if (isUnifiedStudy && (rating === Rating.Good || rating === Rating.Easy)) {
         updatedUnlocked.add(cardItem.wordId);
       }
 
@@ -268,34 +306,46 @@ export function StudyView({
       setStepCount(nextStep);
       setLastWasRetry(isRetry);
       setCurrentId(nextId);
+      setActiveMode(
+        skill === 'meaning'
+          ? getPromptModeForCard(nextId ? updatedMap.get(nextId) : undefined)
+          : 'writing'
+      );
       setRevealed(false);
       setTypedValue('');
       setCheckResult(null);
       setAutoRated(null);
     },
-    [cardsMap, category, lastWasRetry, level, retryQueue, skill, stepCount, unlockedWordIds]
+    [cardsMap, category, isUnifiedStudy, lastWasRetry, level, retryQueue, skill, stepCount, unlockedWordIds]
   );
 
   const submitAutoRating = useCallback(
     async (cardItem: StudyCardItem, result: AnswerCheckResult) => {
       if (submitting) return;
-      const rating: Grade = result.status === 'correct' ? Rating.Good : Rating.Again;
-      const preview = previews.find((p) => p.rating === rating);
+      // Writing success in unified Study earns Rating.Easy (higher FSRS-6 boost than Flashcard's Good)
+      const successRating: Grade = isWritingMode ? Rating.Easy : Rating.Good;
+      const rating: Grade = result.status === 'correct' ? successRating : Rating.Again;
+      const intervalLabel = getIntervalForRating(
+        cardsMap.get(cardItem.cardId),
+        rating,
+        settings.requestRetention,
+        new Date()
+      );
       setCheckResult(result);
       setRevealed(true);
       setSubmitting(true);
       try {
-        const nextStored = await onSubmitReview(cardItem.cardId, rating);
-        setAutoRated({
+        const nextStored = await onSubmitReview(
+          cardItem.cardId,
           rating,
-          intervalLabel: preview?.intervalLabel ?? (rating === Rating.Good ? '1d' : '1m'),
-          nextStored,
-        });
+          isUnifiedStudy ? 'writing' : undefined
+        );
+        setAutoRated({ rating, intervalLabel, nextStored });
       } finally {
         setSubmitting(false);
       }
     },
-    [onSubmitReview, previews, submitting]
+    [cardsMap, isUnifiedStudy, isWritingMode, onSubmitReview, settings.requestRetention, submitting]
   );
 
   const handleCheckTyping = useCallback(() => {
@@ -310,13 +360,13 @@ export function StudyView({
 
   const handleRevealFlashcard = useCallback(() => {
     if (!item || revealed || submitting) return;
-    if (isTypingSkill) {
+    if (isTypingPrompt) {
       void submitAutoRating(item, { status: 'wrong', message: 'Answer shown — marked Again' });
       return;
     }
     setCheckResult(null);
     setRevealed(true);
-  }, [isTypingSkill, item, revealed, submitAutoRating, submitting]);
+  }, [isTypingPrompt, item, revealed, submitAutoRating, submitting]);
 
   const handleNextAfterAutoRate = useCallback(() => {
     if (!item || !autoRated || submitting) return;
@@ -343,7 +393,11 @@ export function StudyView({
     if (!item || submitting) return;
     setSubmitting(true);
     try {
-      const nextStored = await onSubmitReview(item.cardId, rating);
+      const nextStored = await onSubmitReview(
+        item.cardId,
+        rating,
+        isUnifiedStudy ? 'card' : undefined
+      );
       advanceCard(item, rating, nextStored);
     } finally {
       setSubmitting(false);
@@ -359,7 +413,7 @@ export function StudyView({
       if (!isInInput && (e.key === 'r' || e.key === 'R')) {
         e.preventDefault();
         speakGerman(
-          item.skill === 'typing' && !revealed
+          isWritingMode && !revealed
             ? formatWordForSpeech(word.article, word.word)
             : getSpeechTextForItem(item)
         );
@@ -380,8 +434,8 @@ export function StudyView({
         return;
       }
 
-      // Typing exercises auto-rate (Good / Again) — Space/Enter moves straight to next card
-      if (isTypingSkill) {
+      // Writing / Plurals / Verbs auto-rate — Space/Enter moves straight to next card
+      if (isTypingPrompt) {
         if (e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowRight') {
           e.preventDefault();
           handleNextAfterAutoRate();
@@ -389,26 +443,13 @@ export function StudyView({
         return;
       }
 
-      if (previews.length === 2) {
-        if (e.key === '1' || e.code === 'Space' || e.key === 'Enter') {
-          e.preventDefault();
-          void handleRate(Rating.Again);
-        } else if (e.key === '2') {
-          e.preventDefault();
-          void handleRate(Rating.Easy);
-        }
-        return;
-      }
-
+      // Flashcard mode: strictly 2 buttons (1 = I didn't know, 2 / Space / Enter = I knew)
       if (e.key === '1') {
         e.preventDefault();
         void handleRate(Rating.Again);
       } else if (e.key === '2' || e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
         void handleRate(Rating.Good);
-      } else if (e.key === '3') {
-        e.preventDefault();
-        void handleRate(Rating.Easy);
       }
     };
 
@@ -435,8 +476,16 @@ export function StudyView({
           <span className="rounded-lg border border-[#e7e2d8] bg-white px-2 py-1 text-xs font-bold text-[#1c1b18]">
             {level}
           </span>
-          <span className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${meta.badgeClass}`}>
-            {meta.label}
+          <span
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+              isUnifiedStudy
+                ? isWritingMode
+                  ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                  : 'bg-[#f5f2eb] text-[#57534e]'
+                : meta.badgeClass
+            }`}
+          >
+            {isUnifiedStudy ? (isWritingMode ? 'Writing' : 'Flashcard') : meta.label}
           </span>
           {category && (
             <span className="rounded-lg border border-[#e7e2d8] bg-white px-2.5 py-1 text-xs font-medium text-[#1c1b18]">
@@ -455,23 +504,11 @@ export function StudyView({
                 <Lock className="h-7 w-7" />
               </div>
               <h2 className="mt-5 font-display text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
-                {skill === 'typing'
-                  ? 'No words in progress yet'
-                  : `No ${skill === 'plural' ? 'nouns' : 'verbs'} unlocked yet`}
+                No {skill === 'plural' ? 'nouns' : 'verbs'} unlocked yet
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#656159]">
-                {skill === 'typing' ? (
-                  <>
-                    <strong>Writing</strong> only shows words you are actively studying in{' '}
-                    <strong>Flashcard</strong> (not marked <strong>Already Know</strong>).
-                  </>
-                ) : (
-                  <>
-                    Rate {skill === 'plural' ? 'nouns with plurals' : 'verbs'} as{' '}
-                    <strong>Good</strong> or <strong>Already Know</strong> at least once in{' '}
-                    <strong>Flashcard</strong> or <strong>Writing</strong> to unlock them here.
-                  </>
-                )}
+                Answer {skill === 'plural' ? 'nouns with plurals' : 'verbs'} correctly at least
+                once in <strong>Study</strong> to unlock them here.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -479,18 +516,9 @@ export function StudyView({
                   onClick={() => onGoToExercise('meaning')}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
                 >
-                  <span>Start Flashcard</span>
+                  <span>Start Study</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                {skill !== 'typing' && (
-                  <button
-                    type="button"
-                    onClick={() => onGoToExercise('typing')}
-                    className="rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
-                  >
-                    Writing
-                  </button>
-                )}
               </div>
             </>
           ) : (
@@ -504,8 +532,8 @@ export function StudyView({
               <p className="mt-2 text-sm text-[#656159]">
                 {deckCounts.nextDueAt
                   ? `Next review here is due in ${formatIntervalShort(new Date(), deckCounts.nextDueAt)}.`
-                  : 'Every card here has been marked as learned.'}
-                {isGated && ' Learn more words in Flashcard or Writing to unlock more cards.'}
+                  : 'All cards are scheduled ahead.'}
+                {isGated && ' Study more words to unlock more cards here.'}
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 {isGated && (
@@ -514,7 +542,7 @@ export function StudyView({
                     onClick={() => onGoToExercise('meaning')}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b18] px-5 py-2.5 text-sm font-semibold text-[#faf8f4] hover:bg-[#312f2a]"
                   >
-                    <span>Learn more in Flashcard</span>
+                    <span>Continue Study</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 )}
@@ -563,9 +591,9 @@ export function StudyView({
 
           {/* Card */}
           <div
-            key={`${item.cardId}-${skill}-${stepCount}`}
+            key={`${item.cardId}-${skill}-${activeMode}-${stepCount}`}
             className={`animate-card-in overflow-hidden rounded-3xl border bg-white shadow-[0_6px_30px_-10px_rgba(28,27,24,0.08)] transition-colors ${
-              revealed && word.article && (skill === 'meaning' || skill === 'typing')
+              revealed && word.article && isUnifiedStudy
                 ? getArticleTheme(word.article).border
                 : 'border-[#e7e2d8]'
             }`}
@@ -609,7 +637,7 @@ export function StudyView({
                   type="button"
                   onClick={() =>
                     speakGerman(
-                      skill === 'typing' && !revealed
+                      isWritingMode && !revealed
                         ? formatWordForSpeech(word.article, word.word)
                         : getSpeechTextForItem(item)
                     )
@@ -624,7 +652,7 @@ export function StudyView({
             </div>
 
             <div className="px-6 py-9 text-center sm:px-10 sm:py-11">
-              {skill === 'meaning' && (
+              {isUnifiedStudy && !isWritingMode && (
                 <>
                   <div className="flex flex-wrap items-center justify-center gap-3">
                     {word.article && (revealed || settings.showArticleHint) && (
@@ -667,7 +695,7 @@ export function StudyView({
                 </>
               )}
 
-              {skill === 'typing' && (
+              {isWritingMode && (
                 <>
                   <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
                     Write in German{word.article ? ' (with der / die / das)' : ''}
@@ -752,7 +780,7 @@ export function StudyView({
                 </>
               )}
 
-              {isTypingSkill && !revealed && (
+              {isTypingPrompt && !revealed && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -815,7 +843,7 @@ export function StudyView({
                 </form>
               )}
 
-              {!isTypingSkill && !revealed && (
+              {!isTypingPrompt && !revealed && (
                 <div className="mt-8">
                   <button
                     type="button"
@@ -856,7 +884,7 @@ export function StudyView({
                     </div>
                   )}
 
-                  {skill === 'meaning' && (
+                  {isUnifiedStudy && !isWritingMode && (
                     <div className="text-center">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
                         English Meaning
@@ -873,7 +901,7 @@ export function StudyView({
                     </div>
                   )}
 
-                  {skill === 'typing' && (
+                  {isWritingMode && (
                     <div className="text-center">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#8a8478]">
                         German Answer
@@ -990,37 +1018,22 @@ export function StudyView({
             </div>
           </div>
 
-          {/* Manual FSRS rating for Flashcard mode: 2 buttons on New cards, 3 buttons on seen cards */}
-          {revealed && !isTypingSkill && (
-            <div
-              className={`animate-fade-in mt-5 grid gap-2 sm:gap-3 ${
-                previews.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
-              }`}
-            >
+          {/* Strictly 2 buttons in Flashcard mode: I didn't know (Again) / I knew (Good) */}
+          {revealed && !isTypingPrompt && (
+            <div className="animate-fade-in mt-5 grid grid-cols-2 gap-3">
               {previews.map((p) => {
-                const isLearn = p.label === 'Learn';
-                const tone = isLearn
-                  ? 'border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7]'
-                  : p.rating === Rating.Again
+                const tone =
+                  p.rating === Rating.Again
                     ? 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c] hover:bg-[#ffe4e6]'
-                    : p.rating === Rating.Hard
-                      ? 'border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7]'
-                      : p.rating === Rating.Good
-                        ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857] hover:bg-[#d1fae5]'
-                        : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#dbeafe]';
+                    : 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857] hover:bg-[#d1fae5]';
 
                 return (
                   <button
                     key={p.label}
                     type="button"
                     disabled={submitting}
-                    title={
-                      p.rating === Rating.Easy
-                        ? 'Mark this card as already learned (skip future reviews)'
-                        : undefined
-                    }
                     onClick={() => void handleRate(p.rating)}
-                    className={`flex flex-col items-center justify-center rounded-2xl border px-2 py-3 transition-all active:scale-[0.98] disabled:opacity-60 sm:py-3.5 ${tone}`}
+                    className={`flex flex-col items-center justify-center rounded-2xl border px-3 py-3.5 transition-all active:scale-[0.98] disabled:opacity-60 ${tone}`}
                   >
                     <span className="text-sm font-semibold">{p.label}</span>
                     <span className="mt-0.5 text-xs font-medium opacity-80">{p.intervalLabel}</span>
@@ -1033,20 +1046,24 @@ export function StudyView({
             </div>
           )}
 
-          {/* Auto-rated Next button for EN -> DE, Plurals, and Verbs */}
-          {revealed && isTypingSkill && (
+          {/* Auto-rated Next button for Writing, Plurals, and Verbs */}
+          {revealed && isTypingPrompt && (
             <div className="animate-fade-in mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
               {autoRated && (
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
-                    autoRated.rating === Rating.Good
-                      ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
-                      : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
+                    autoRated.rating === Rating.Easy
+                      ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
+                      : autoRated.rating === Rating.Good
+                        ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]'
+                        : 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]'
                   }`}
                 >
-                  {autoRated.rating === Rating.Good
-                    ? `Rated Good · next in ${autoRated.intervalLabel}`
-                    : `Rated Again · retry shortly`}
+                  {autoRated.rating === Rating.Easy
+                    ? `Writing bonus (Easy) · next in ${autoRated.intervalLabel}`
+                    : autoRated.rating === Rating.Good
+                      ? `Rated Good · next in ${autoRated.intervalLabel}`
+                      : `Rated Again · retry in ${autoRated.intervalLabel}`}
                 </span>
               )}
               <button
@@ -1065,17 +1082,17 @@ export function StudyView({
           )}
 
           <div className="mt-6 hidden items-center justify-center gap-4 text-[11px] text-[#8a8478] sm:flex">
-            {isTypingSkill ? (
+            {isTypingPrompt ? (
               <span className="flex items-center gap-1">
                 <kbd className="kbd">Enter</kbd> Check / Next
               </span>
             ) : (
               <>
                 <span className="flex items-center gap-1">
-                  <kbd className="kbd">Space</kbd> Flip / Good
+                  <kbd className="kbd">Space</kbd> Flip / I knew
                 </span>
                 <span className="flex items-center gap-1">
-                  <kbd className="kbd">1</kbd>–<kbd className="kbd">3</kbd> Rate
+                  <kbd className="kbd">1</kbd>–<kbd className="kbd">2</kbd> Rate
                 </span>
               </>
             )}

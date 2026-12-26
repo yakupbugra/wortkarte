@@ -24,8 +24,7 @@ type SortKey = 'german' | 'english' | 'topic' | 'status';
 type SortDir = 'asc' | 'desc';
 
 function getStatusSortValue(card: StoredCard | undefined): number {
-  if (!card || card.reps === 0) return card?.known ? 100000 : -1;
-  if (card.known) return 100000;
+  if (!card || card.reps === 0) return -1;
   return card.stability;
 }
 
@@ -74,7 +73,7 @@ export function WordBrowserView({
         const status = getCardStatusLabel(cardsMap.get(w.id));
         if (statusFilter === 'Due') {
           const c = cardsMap.get(w.id);
-          if (!c || c.known || new Date(c.due) > new Date()) return false;
+          if (!c || new Date(c.due) > new Date()) return false;
         } else if (status !== statusFilter) {
           return false;
         }
@@ -246,23 +245,19 @@ export function WordBrowserView({
                 const card = cardsMap.get(w.id);
                 const status = getCardStatusLabel(card);
                 const dueLabel =
-                  card && card.known
-                    ? 'Already known'
-                    : card && card.reps > 0
-                      ? new Date(card.due) <= new Date()
-                        ? 'Due now'
-                        : new Date(card.due).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                          })
-                      : '';
+                  card && card.reps > 0
+                    ? new Date(card.due) <= new Date()
+                      ? 'Due now'
+                      : new Date(card.due).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                        })
+                    : '';
                 // Mastery progress based on FSRS stability (21 days = Mastered)
                 const masteryPct =
-                  card && card.known
-                    ? 100
-                    : card && card.reps > 0
-                      ? Math.min(100, Math.round((card.stability / 21) * 100))
-                      : null;
+                  card && card.reps > 0
+                    ? Math.min(100, Math.round((card.stability / 21) * 100))
+                    : null;
 
                 return (
                   <tr key={w.id} className="transition-colors hover:bg-[#faf8f4]/70">
@@ -322,7 +317,7 @@ export function WordBrowserView({
                           />
                         </div>
                       )}
-                      {dueLabel && !card?.known && (
+                      {dueLabel && (
                         <div className="mt-1 text-[11px] text-[#8a8478]">{dueLabel}</div>
                       )}
                     </td>

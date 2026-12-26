@@ -7,7 +7,7 @@ import {
 import type { CardSkill, VocabLevel, VocabWord } from '../types';
 
 export interface StudyCardItem {
-  cardId: string; // StoredCard.wordId in IndexedDB — meaning & typing SHARE word.id!
+  cardId: string; // StoredCard.wordId in IndexedDB
   wordId: string; // Base VocabWord.id
   skill: CardSkill;
   word: VocabWord;
@@ -20,34 +20,27 @@ export const SKILL_META: Record<
   { label: string; shortLabel: string; badgeClass: string; description: string }
 > = {
   meaning: {
-    label: 'Flashcard',
-    shortLabel: 'DE → EN',
-    badgeClass: 'bg-[#f5f2eb] text-[#57534e]',
-    description: 'German to English flashcards (shared with Writing)',
-  },
-  typing: {
-    label: 'Writing',
-    shortLabel: 'EN → DE',
+    label: 'Study',
+    shortLabel: 'Card ↔ Write',
     badgeClass: 'bg-[#eff6ff] text-[#1d4ed8]',
-    description: 'Write the German word (shared with Flashcard)',
+    description: 'Alternates Flashcard (DE → EN) and Writing (EN → DE) with standard FSRS-6',
   },
   plural: {
     label: 'Plurals',
     shortLabel: 'Plural',
     badgeClass: 'bg-[#fff1f2] text-[#be123c]',
-    description: 'Unlocked after Good / Already Know in Flashcard or Writing',
+    description: 'Unlocked after your first correct answer in Study',
   },
   conjugation: {
     label: 'Verbs',
     shortLabel: 'Präsens',
     badgeClass: 'bg-[#ecfdf5] text-[#047857]',
-    description: 'Unlocked after Good / Already Know in Flashcard or Writing',
+    description: 'Unlocked after your first correct answer in Study',
   },
 };
 
 export function makeCardId(wordId: string, skill: CardSkill, pronoun?: PronounKey): string {
-  // DE → EN (meaning) and EN → DE (typing) share the same FSRS card ID
-  if (skill === 'meaning' || skill === 'typing') return wordId;
+  if (skill === 'meaning') return wordId;
   if (skill === 'conjugation' && pronoun) return `${wordId}::conj::${pronoun}`;
   return `${wordId}::${skill}`;
 }
@@ -56,13 +49,6 @@ const ALL_MEANING_CARDS: StudyCardItem[] = GOETHE_A1_WORDS.map((word) => ({
   cardId: makeCardId(word.id, 'meaning'),
   wordId: word.id,
   skill: 'meaning',
-  word,
-}));
-
-const ALL_TYPING_CARDS: StudyCardItem[] = GOETHE_A1_WORDS.map((word) => ({
-  cardId: makeCardId(word.id, 'typing'),
-  wordId: word.id,
-  skill: 'typing',
   word,
 }));
 
@@ -96,14 +82,12 @@ for (const word of GOETHE_A1_WORDS) {
 
 export const CARDS_BY_SKILL: Record<CardSkill, StudyCardItem[]> = {
   meaning: ALL_MEANING_CARDS,
-  typing: ALL_TYPING_CARDS,
   plural: ALL_PLURAL_CARDS,
   conjugation: ALL_CONJUGATION_CARDS,
 };
 
 const SKILL_CARD_MAPS: Record<CardSkill, Map<string, StudyCardItem>> = {
   meaning: new Map(ALL_MEANING_CARDS.map((c) => [c.cardId, c])),
-  typing: new Map(ALL_TYPING_CARDS.map((c) => [c.cardId, c])),
   plural: new Map(ALL_PLURAL_CARDS.map((c) => [c.cardId, c])),
   conjugation: new Map(ALL_CONJUGATION_CARDS.map((c) => [c.cardId, c])),
 };
@@ -122,7 +106,6 @@ export function getCardsForSkill(
   if (level) {
     base = base.filter((item) => item.word.level === level);
   }
-  // Plurals and Verb conjugations only unlock once rated Good or Already Know in DE→EN or EN→DE
   if (skill === 'plural' || skill === 'conjugation') {
     base = base.filter((item) => unlockedWordIds.has(item.wordId));
   }
@@ -182,7 +165,7 @@ export function checkTypingAnswer(item: StudyCardItem, rawInput: string): Answer
     return { status: 'wrong', message: `Expected: ${item.expectedForm}` };
   }
 
-  // EN -> DE typing
+  // Unified Study writing mode (EN -> DE)
   const bareWord = normalizeGermanInput(item.word.word);
   if (item.word.article) {
     const withArticle = `${item.word.article} ${bareWord}`;

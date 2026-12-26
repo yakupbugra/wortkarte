@@ -1,11 +1,10 @@
-import { BookOpen, Flame, Keyboard, Languages, LayoutGrid, Layers, List, Settings } from 'lucide-react';
+import { BookOpen, Flame, Languages, LayoutGrid, Layers, List, Settings } from 'lucide-react';
 import type { AppView } from '../types';
 
 interface NavbarProps {
   view: AppView;
   onNavigate: (view: AppView) => void;
-  meaningDueCount: number;
-  typingDueCount: number;
+  studyDueCount: number;
   pluralDueCount: number;
   verbDueCount: number;
   streakDays: number;
@@ -14,8 +13,7 @@ interface NavbarProps {
 export function Navbar({
   view,
   onNavigate,
-  meaningDueCount,
-  typingDueCount,
+  studyDueCount,
   pluralDueCount,
   verbDueCount,
   streakDays,
@@ -30,17 +28,10 @@ export function Navbar({
     { id: 'dashboard', label: 'Today', mobileLabel: 'Today', icon: LayoutGrid },
     {
       id: 'meaning',
-      label: 'Flashcard',
-      mobileLabel: 'Cards',
+      label: 'Study',
+      mobileLabel: 'Study',
       icon: BookOpen,
-      badge: meaningDueCount > 0 ? meaningDueCount : undefined,
-    },
-    {
-      id: 'typing',
-      label: 'Writing',
-      mobileLabel: 'Write',
-      icon: Keyboard,
-      badge: typingDueCount > 0 ? typingDueCount : undefined,
+      badge: studyDueCount > 0 ? studyDueCount : undefined,
     },
     {
       id: 'plural',
@@ -159,7 +150,7 @@ export function Navbar({
         aria-label="Primary"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e7e2d8] bg-[#faf8f4]/95 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-4 gap-1">
           {primaryItems.map((item) => {
             const active = view === item.id;
             const Icon = item.icon;

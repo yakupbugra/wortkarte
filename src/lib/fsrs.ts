@@ -7,7 +7,6 @@ import {
   type Card,
   type Grade,
   type RecordLogItem,
-  type StepUnit,
 } from 'ts-fsrs';
 import type { StoredCard } from '../types';
 import { formatIntervalShort } from './format';
@@ -15,17 +14,16 @@ import { formatIntervalShort } from './format';
 export { Rating, State };
 export type { Grade };
 
-export const LEARNING_STEPS: readonly StepUnit[] = ['1m', '1d'];
-export const RELEARNING_STEPS: readonly StepUnit[] = ['10m'];
-
+/**
+ * Pure standard FSRS-6 scheduler.
+ * Only request_retention is user-configurable; all other parameters
+ * (learning_steps: ['1m', '10m'], relearning_steps: ['10m'], weights, etc.)
+ * use official ts-fsrs v6 defaults.
+ */
 export function createScheduler(requestRetention = 0.9) {
   return fsrs(
     generatorParameters({
       request_retention: requestRetention,
-      enable_fuzz: true,
-      enable_short_term: true,
-      learning_steps: LEARNING_STEPS,
-      relearning_steps: RELEARNING_STEPS,
     })
   );
 }
@@ -47,7 +45,11 @@ export function storedToCard(stored: StoredCard | undefined, now = new Date()): 
   };
 }
 
-export function cardToStored(wordId: string, card: Card, known?: boolean): StoredCard {
+export function cardToStored(
+  wordId: string,
+  card: Card,
+  meta?: { lastRating?: number; lastMode?: 'card' | 'writing' }
+): StoredCard {
   return {
     wordId,
     due: card.due.toISOString(),
@@ -59,28 +61,9 @@ export function cardToStored(wordId: string, card: Card, known?: boolean): Store
     lapses: card.lapses,
     state: card.state,
     last_review: card.last_review ? card.last_review.toISOString() : undefined,
-    ...(known ? { known: true } : {}),
+    ...(meta?.lastRating !== undefined ? { lastRating: meta.lastRating } : {}),
+    ...(meta?.lastMode !== undefined ? { lastMode: meta.lastMode } : {}),
   };
-}
-
-export function createKnownCard(
-  wordId: string,
-  stored: StoredCard | undefined,
-  requestRetention: number,
-  now = new Date()
-): StoredCard {
-  const scheduler = createScheduler(requestRetention);
-  const card = storedToCard(stored, now);
-  const result = scheduler.repeat(card, now)[Rating.Easy].card;
-  const knownCard: Card = {
-    ...result,
-    state: State.Review,
-    stability: Math.max(result.stability, 90),
-    scheduled_days: 365,
-    due: new Date(now.getTime() + 365 * 86400000),
-    last_review: now,
-  };
-  return cardToStored(wordId, knownCard, true);
 }
 
 export interface RatingPreview {
@@ -91,6 +74,11 @@ export interface RatingPreview {
   item: RecordLogItem;
 }
 
+/**
+ * Unified Study flashcard previews: strictly 2 buttons using standard FSRS-6 grades.
+ * - "I didn't know" -> Rating.Again
+ * - "I knew"        -> Rating.Good
+ */
 export function getRatingPreviews(
   stored: StoredCard | undefined,
   requestRetention: number,
@@ -100,17 +88,10 @@ export function getRatingPreviews(
   const card = storedToCard(stored, now);
   const record = scheduler.repeat(card, now);
 
-  const isNewCard = !stored || stored.state === State.New;
-  const meta: Array<{ rating: Grade; label: string; key: string }> = isNewCard
-    ? [
-        { rating: Rating.Again, label: 'Learn', key: '1' },
-        { rating: Rating.Easy, label: 'Already Known', key: '2' },
-      ]
-    : [
-        { rating: Rating.Again, label: 'Again', key: '1' },
-        { rating: Rating.Good, label: 'Good', key: '2' },
-        { rating: Rating.Easy, label: 'Already Learned', key: '3' },
-      ];
+  const meta: Array<{ rating: Grade; label: string; key: string }> = [
+    { rating: Rating.Again, label: "I didn't know", key: '1' },
+    { rating: Rating.Good, label: 'I knew', key: '2' },
+  ];
 
   return meta.map(({ rating, label, key }) => {
     const item = record[rating];
@@ -118,18 +99,46 @@ export function getRatingPreviews(
       rating,
       label,
       key,
-      intervalLabel:
-        rating === Rating.Easy ? 'Learned' : formatIntervalShort(now, item.card.due),
+      intervalLabel: formatIntervalShort(now, item.card.due),
       item,
     };
   });
+}
+
+/**
+ * Returns the next prompt interval preview for a given FSRS-6 rating
+ * (used by Writing, Plurals, and Verbs auto-rating).
+ */
+export function getIntervalForRating(
+  stored: StoredCard | undefined,
+  rating: Grade,
+  requestRetention: number,
+  now = new Date()
+): string {
+  const scheduler = createScheduler(requestRetention);
+  const card = storedToCard(stored, now);
+  const item = scheduler.repeat(card, now)[rating];
+  return formatIntervalShort(now, item.card.due);
+}
+
+/**
+ * Determines whether a word in the unified Study flow should appear as a
+ * Flashcard (DE -> EN) or Writing prompt (EN -> DE).
+ *
+ * Rules:
+ * - New cards or cards failed last time (Again) -> always Flashcard.
+ * - After a success (Good / Easy) -> alternates Card <-> Writing.
+ */
+export function getPromptModeForCard(stored: StoredCard | undefined): 'card' | 'writing' {
+  if (!stored || stored.state === State.New) return 'card';
+  if (stored.lastRating === Rating.Again) return 'card';
+  return stored.lastMode === 'card' ? 'writing' : 'card';
 }
 
 export function getCardStatusLabel(
   stored: StoredCard | undefined
 ): 'New' | 'Learning' | 'Review' | 'Relearning' | 'Mastered' {
   if (!stored || stored.state === State.New) return 'New';
-  if (stored.known) return 'Mastered';
   if (stored.state === State.Learning) return 'Learning';
   if (stored.state === State.Relearning) return 'Relearning';
   if (stored.state === State.Review && stored.stability >= 21) return 'Mastered';
@@ -141,7 +150,7 @@ export function getRetrievabilityPercent(
   requestRetention: number,
   now = new Date()
 ): number | null {
-  if (!stored || !stored.last_review || stored.state === State.New || stored.known) return null;
+  if (!stored || !stored.last_review || stored.state === State.New) return null;
   const scheduler = createScheduler(requestRetention);
   const card = storedToCard(stored, now);
   const r = scheduler.retrievability(card, now);

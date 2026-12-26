@@ -42,7 +42,8 @@ export interface StoredCard {
   lapses: number;
   state: number; // ts-fsrs State enum value (0=New, 1=Learning, 2=Review, 3=Relearning)
   last_review?: string; // ISO string
-  known?: boolean; // Marked via "Already Know" button
+  lastRating?: number; // Last rating given (1=Again, 2=Hard, 3=Good, 4=Easy)
+  lastMode?: 'card' | 'writing'; // Last prompt mode shown in unified Study flow
 }
 
 export interface ReviewLogEntry {
@@ -68,10 +69,9 @@ export interface AppSettings {
 export type AppView =
   | 'dashboard'
   | 'meaning'
-  | 'typing'
   | 'plural'
   | 'conjugation'
   | 'words'
   | 'settings';
 
-export type CardSkill = 'meaning' | 'typing' | 'plural' | 'conjugation';
+export type CardSkill = 'meaning' | 'plural' | 'conjugation';

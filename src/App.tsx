@@ -9,7 +9,7 @@ import { setDefaultSpeechRate } from './lib/speech';
 import type { AppView, CardSkill, VocabLevel } from './types';
 
 function isExerciseView(view: AppView): view is CardSkill {
-  return view === 'meaning' || view === 'typing' || view === 'plural' || view === 'conjugation';
+  return view === 'meaning' || view === 'plural' || view === 'conjugation';
 }
 
 export function App() {
@@ -54,7 +54,6 @@ export function App() {
   }
 
   const selectedLevel: VocabLevel = settings.selectedLevel ?? 'A1';
-  const typingDueCount = stats.skillStats.find((s) => s.skill === 'typing')?.due ?? 0;
   const pluralDueCount = stats.skillStats.find((s) => s.skill === 'plural')?.due ?? 0;
   const verbDueCount = stats.skillStats.find((s) => s.skill === 'conjugation')?.due ?? 0;
 
@@ -63,8 +62,7 @@ export function App() {
       <Navbar
         view={view}
         onNavigate={handleNavigate}
-        meaningDueCount={stats.dueNowCount}
-        typingDueCount={typingDueCount}
+        studyDueCount={stats.dueNowCount}
         pluralDueCount={pluralDueCount}
         verbDueCount={verbDueCount}
         streakDays={stats.streakDays}

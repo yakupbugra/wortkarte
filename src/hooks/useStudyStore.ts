@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { db, DEFAULT_SETTINGS, getSettings, saveSettings } from '../lib/db';
-import { cardToStored, createKnownCard, createScheduler, Rating, State, storedToCard, type Grade } from '../lib/fsrs';
+import { cardToStored, createScheduler, Rating, State, storedToCard, type Grade } from '../lib/fsrs';
 import { isSameDay, startOfToday } from '../lib/format';
 import { CARDS_BY_SKILL, getCardsForSkill } from '../lib/studyCards';
 import type { AppSettings, CardSkill, ReviewLogEntry, StoredCard, VocabLevel } from '../types';
@@ -8,7 +8,7 @@ import { WORDS_BY_LEVEL } from '../data/goetheA1';
 
 export interface SkillProgress {
   skill: CardSkill;
-  total: number; // Unlocked total for plural/conjugation, full deck for meaning/typing
+  total: number; // Unlocked total for plural/conjugation, full deck for Study
   fullTotal: number;
   seen: number;
   due: number;
@@ -38,12 +38,7 @@ export function getDeckCounts(
   level: VocabLevel,
   now = new Date()
 ) {
-  const items = getCardsForSkill(skill, category, unlockedWordIds, level).filter((item) => {
-    // Writing shows only words actively being studied (started in Flashcard and not Already Know)
-    if (skill !== 'typing') return true;
-    const c = cardsMap.get(item.cardId);
-    return Boolean(c && c.state !== State.New && !c.known);
-  });
+  const items = getCardsForSkill(skill, category, unlockedWordIds, level);
 
   let due = 0;
   let unseen = 0;
@@ -56,13 +51,11 @@ export function getDeckCounts(
       unseen += 1;
     } else {
       seen += 1;
-      if (!c.known) {
-        const d = new Date(c.due);
-        if (d <= now) {
-          due += 1;
-        } else if (!nextDueAt || d < nextDueAt) {
-          nextDueAt = d;
-        }
+      const d = new Date(c.due);
+      if (d <= now) {
+        due += 1;
+      } else if (!nextDueAt || d < nextDueAt) {
+        nextDueAt = d;
       }
     }
   }
@@ -70,6 +63,11 @@ export function getDeckCounts(
   return { total: items.length, seen, due, unseen, nextDueAt };
 }
 
+/**
+ * Pure standard FSRS-6 queue selector:
+ * 1. Earliest due card (due <= now)
+ * 2. Next unseen (New) card in deck order
+ */
 export function pickNextCardId(
   cardsMap: Map<string, StoredCard>,
   skill: CardSkill,
@@ -80,12 +78,7 @@ export function pickNextCardId(
   now = new Date(),
   preferNew = false
 ): string | null {
-  const items = getCardsForSkill(skill, category, unlockedWordIds, level).filter((item) => {
-    // Writing shows only words actively being studied (started in Flashcard and not Already Know)
-    if (skill !== 'typing') return true;
-    const c = cardsMap.get(item.cardId);
-    return Boolean(c && c.state !== State.New && !c.known);
-  });
+  const items = getCardsForSkill(skill, category, unlockedWordIds, level);
 
   if (preferNew) {
     for (const item of items) {
@@ -97,12 +90,12 @@ export function pickNextCardId(
     }
   }
 
-  // Priority 1: earliest due non-known card
+  // Priority 1: earliest due card
   let earliestDue: { id: string; time: number } | null = null;
   for (const item of items) {
     if (excludeIds.has(item.cardId)) continue;
     const c = cardsMap.get(item.cardId);
-    if (!c || c.state === State.New || c.known) continue;
+    if (!c || c.state === State.New) continue;
     const dueTime = new Date(c.due).getTime();
     if (dueTime <= now.getTime()) {
       if (!earliestDue || dueTime < earliestDue.time) {
@@ -112,29 +105,13 @@ export function pickNextCardId(
   }
   if (earliestDue) return earliestDue.id;
 
-  // Priority 2: next unseen (New) card in deck order
+  // Priority 2: next unseen (New) card
   for (const item of items) {
     if (excludeIds.has(item.cardId)) continue;
     const c = cardsMap.get(item.cardId);
     if (!c || c.state === State.New) {
       return item.cardId;
     }
-  }
-
-  // Priority 3 (Writing mode): allow continuous practice of actively studied words
-  // even before their FSRS due time arrives (soonest-due / weakest first).
-  if (skill === 'typing') {
-    let soonest: { id: string; time: number } | null = null;
-    for (const item of items) {
-      if (excludeIds.has(item.cardId)) continue;
-      const c = cardsMap.get(item.cardId);
-      if (!c || c.state === State.New || c.known) continue;
-      const dueTime = new Date(c.due).getTime();
-      if (!soonest || dueTime < soonest.time) {
-        soonest = { id: item.cardId, time: dueTime };
-      }
-    }
-    if (soonest) return soonest.id;
   }
 
   return null;
@@ -167,38 +144,27 @@ export function useStudyStore() {
   }, [reload]);
 
   const submitReview = useCallback(
-    async (cardId: string, rating: Grade) => {
+    async (cardId: string, rating: Grade, mode?: 'card' | 'writing') => {
       const now = new Date();
       const existing = cardsMap.get(cardId);
 
-      let nextStored: StoredCard;
-      let logEntry: ReviewLogEntry;
+      const scheduler = createScheduler(settings.requestRetention);
+      const card = storedToCard(existing, now);
+      const result = scheduler.repeat(card, now)[rating];
 
-      if (rating === Rating.Easy) {
-        nextStored = createKnownCard(cardId, existing, settings.requestRetention, now);
-        logEntry = {
-          wordId: cardId,
-          rating,
-          state: existing ? existing.state : State.New,
-          reviewedAt: now.toISOString(),
-          scheduledDays: nextStored.scheduled_days,
-          learningSteps: nextStored.learning_steps,
-        };
-      } else {
-        const scheduler = createScheduler(settings.requestRetention);
-        const card = storedToCard(existing, now);
-        const result = scheduler.repeat(card, now)[rating];
-        nextStored = cardToStored(cardId, result.card);
+      const nextStored = cardToStored(cardId, result.card, {
+        lastRating: rating,
+        lastMode: mode ?? existing?.lastMode,
+      });
 
-        logEntry = {
-          wordId: cardId,
-          rating,
-          state: existing ? existing.state : State.New,
-          reviewedAt: now.toISOString(),
-          scheduledDays: result.log.scheduled_days,
-          learningSteps: result.log.learning_steps,
-        };
-      }
+      const logEntry: ReviewLogEntry = {
+        wordId: cardId,
+        rating,
+        state: existing ? existing.state : State.New,
+        reviewedAt: now.toISOString(),
+        scheduledDays: result.log.scheduled_days,
+        learningSteps: result.log.learning_steps,
+      };
 
       await db.transaction('rw', db.cards, db.reviewLogs, async () => {
         await db.cards.put(nextStored);
@@ -232,14 +198,10 @@ export function useStudyStore() {
     return updated;
   }, []);
 
-  // Words unlocked for Plurals (#3) and Verbs (#4):
-  // must exist in cardsMap (not reset) AND be rated Good or Already Know at least once in DE→EN or EN→DE
+  // Words unlocked for Plurals and Verbs:
+  // must exist in cardsMap (not reset) AND rated Good or Easy at least once in Study
   const unlockedWordIds = useMemo(() => {
     const set = new Set<string>();
-    for (const [id, card] of cardsMap.entries()) {
-      if (id.includes('::')) continue;
-      if (card.known) set.add(id);
-    }
     for (const log of reviewLogs) {
       if (log.wordId.includes('::')) continue;
       if ((log.rating === Rating.Good || log.rating === Rating.Easy) && cardsMap.has(log.wordId)) {
@@ -266,9 +228,6 @@ export function useStudyStore() {
     const c = cardsMap.get(w.id);
     if (!c || c.state === State.New) {
       newCount += 1;
-    } else if (c.known) {
-      reviewCount += 1;
-      masteredCount += 1;
     } else {
       if (c.state === State.Learning || c.state === State.Relearning) {
         learningCount += 1;
@@ -285,17 +244,10 @@ export function useStudyStore() {
     }
   }
 
-  const skills: CardSkill[] = ['meaning', 'typing', 'plural', 'conjugation'];
+  const skills: CardSkill[] = ['meaning', 'plural', 'conjugation'];
   const skillStats: SkillProgress[] = skills.map((skill) => {
     const fullTotal = CARDS_BY_SKILL[skill].filter((item) => item.word.level === selectedLevel).length;
-    const rawList = getCardsForSkill(skill, null, unlockedWordIds, selectedLevel);
-    const list =
-      skill === 'typing'
-        ? rawList.filter((item) => {
-            const c = cardsMap.get(item.cardId);
-            return Boolean(c && c.state !== State.New && !c.known);
-          })
-        : rawList;
+    const list = getCardsForSkill(skill, null, unlockedWordIds, selectedLevel);
     let seen = 0;
     let due = 0;
     let mastered = 0;
@@ -303,10 +255,10 @@ export function useStudyStore() {
       const c = cardsMap.get(item.cardId);
       if (!c || c.state === State.New) continue;
       seen += 1;
-      if (c.known || (c.state === State.Review && c.stability >= 21)) {
+      if (c.state === State.Review && c.stability >= 21) {
         mastered += 1;
       }
-      if (!c.known && new Date(c.due) <= now) {
+      if (new Date(c.due) <= now) {
         due += 1;
       }
     }

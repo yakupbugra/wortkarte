@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, CheckCircle2, Flame, Keyboard, Lock, Target } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, CheckCircle2, Flame, Lock, Target } from 'lucide-react';
 import { getCategoriesForLevel, LEVELS, WORDS_BY_LEVEL } from '../data/goetheA1';
 import { State } from '../lib/fsrs';
 import { SKILL_META } from '../lib/studyCards';
@@ -74,10 +74,10 @@ export function DashboardView({
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-[#656159] sm:text-base">
               {stats.dueNowCount > 0
-                ? `Flashcard and Writing share the same FSRS schedule. Rate words Good or Already Know to unlock Plurals and Verb conjugations.`
+                ? `Standard FSRS-6 scheduling. Words alternate between Flashcard and Writing as you get them right, unlocking Plurals and Verbs.`
                 : stats.newCount > 0
-                  ? `No session limits — ${stats.newCount} unseen word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS saves every card.`
-                  : 'Every word is learned or scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
+                  ? `No session limits — ${stats.newCount} unseen word${stats.newCount === 1 ? '' : 's'} ready. Stop anytime and FSRS-6 saves every card.`
+                  : 'Every word is scheduled ahead. Practice unlocked Plurals, Verbs, or browse the word list anytime.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -89,19 +89,11 @@ export function DashboardView({
                 <span>
                   {availableCount > 0
                     ? stats.reviewedTodayCount > 0
-                      ? 'Continue Flashcard'
-                      : 'Start Flashcard'
-                    : 'Open Flashcard'}
+                      ? 'Continue Study'
+                      : 'Start Study'
+                    : 'Open Study'}
                 </span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onStartExercise('typing', null)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-3 text-sm font-semibold text-[#1c1b18] transition-colors hover:bg-[#efebe2]"
-              >
-                <Keyboard className="h-4 w-4 text-[#1d4ed8]" />
-                <span>Writing</span>
               </button>
             </div>
           </div>
@@ -142,15 +134,15 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* 4 Exercises */}
+      {/* Exercises */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-semibold text-[#1c1b18]">Exercises</h2>
           <span className="text-xs text-[#656159]">
-            Flashcard &amp; Writing share progress · Plurals &amp; Verbs unlock after Good / Already Know
+            Study alternates Card ↔ Writing · Plurals &amp; Verbs unlock after your first correct answer
           </span>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {stats.skillStats.map((sp) => {
             const meta = SKILL_META[sp.skill];
             const isGated = sp.skill === 'plural' || sp.skill === 'conjugation';
@@ -223,7 +215,7 @@ export function DashboardView({
           icon={CheckCircle2}
           label="Mastered"
           value={stats.masteredCount}
-          sub="Known or 21d+ stability"
+          sub="21d+ FSRS stability"
         />
       </section>
 
@@ -290,7 +282,7 @@ export function DashboardView({
                 const c = cardsMap.get(w.id);
                 if (c && c.state !== State.New) {
                   seen += 1;
-                  if (!c.known && new Date(c.due) <= now) due += 1;
+                  if (new Date(c.due) <= now) due += 1;
                 }
               }
               const pct = Math.round((seen / wordsInCat.length) * 100);
