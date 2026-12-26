@@ -177,6 +177,13 @@ export function WordBrowserView({
                             day: 'numeric',
                           })
                       : '';
+                // Mastery progress based on FSRS stability (21 days = Mastered)
+                const masteryPct =
+                  card && card.known
+                    ? 100
+                    : card && card.reps > 0
+                      ? Math.min(100, Math.round((card.stability / 21) * 100))
+                      : null;
 
                 return (
                   <tr key={w.id} className="transition-colors hover:bg-[#faf8f4]/70">
@@ -213,23 +220,26 @@ export function WordBrowserView({
                         >
                           {status}
                         </span>
-                        {retrievability !== null && (
-                          <span className="text-[11px] font-semibold text-[#1c1b18]">
-                            {retrievability}%
+                        {masteryPct !== null && (
+                          <span
+                            title="Mastery progress (based on FSRS Stability, 21d = 100%)"
+                            className="text-[11px] font-semibold text-[#1c1b18]"
+                          >
+                            {masteryPct}%
                           </span>
                         )}
                       </div>
-                      {retrievability !== null && (
+                      {masteryPct !== null && (
                         <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-[#efebe2]">
                           <div
                             className={`h-full rounded-full ${
-                              retrievability >= 85
+                              masteryPct >= 100
                                 ? 'bg-[#059669]'
-                                : retrievability >= 65
-                                  ? 'bg-[#d97706]'
-                                  : 'bg-[#e11d48]'
+                                : masteryPct >= 40
+                                  ? 'bg-[#2563eb]'
+                                  : 'bg-[#d97706]'
                             }`}
-                            style={{ width: `${Math.min(100, retrievability)}%` }}
+                            style={{ width: `${Math.max(masteryPct > 0 ? 4 : 0, masteryPct)}%` }}
                           />
                         </div>
                       )}
@@ -237,6 +247,7 @@ export function WordBrowserView({
                         <div className="mt-1 font-mono text-[10px] text-[#8a8478]">
                           {dueLabel ? `${dueLabel} · ` : ''}
                           S {card.stability.toFixed(1)}d · D {card.difficulty.toFixed(1)}
+                          {retrievability !== null ? ` · R ${retrievability}%` : ''}
                         </div>
                       )}
                     </td>
