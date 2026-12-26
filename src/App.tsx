@@ -12,6 +12,30 @@ function isExerciseView(view: AppView): view is CardSkill {
   return view === 'meaning' || view === 'plural' || view === 'conjugation';
 }
 
+const VIEW_TO_HASH: Record<AppView, string> = {
+  dashboard: 'today',
+  meaning: 'study',
+  plural: 'plurals',
+  conjugation: 'verbs',
+  words: 'words',
+  settings: 'settings',
+};
+
+const HASH_TO_VIEW: Record<string, AppView> = {
+  today: 'dashboard',
+  dashboard: 'dashboard',
+  study: 'meaning',
+  plurals: 'plural',
+  verbs: 'conjugation',
+  words: 'words',
+  settings: 'settings',
+};
+
+function readViewFromHash(): AppView {
+  const key = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  return HASH_TO_VIEW[key] ?? 'dashboard';
+}
+
 export function App() {
   const {
     cardsMap,
@@ -25,7 +49,7 @@ export function App() {
     reload,
   } = useStudyStore();
 
-  const [view, setView] = useState<AppView>('dashboard');
+  const [view, setView] = useState<AppView>(() => readViewFromHash());
   const [studyCategory, setStudyCategory] = useState<string | null>(null);
   const [browserCategory, setBrowserCategory] = useState<string>('All');
 
@@ -33,16 +57,35 @@ export function App() {
     setDefaultSpeechRate(settings.speechRate ?? 0.78);
   }, [settings.speechRate]);
 
-  const startExercise = useCallback((skill: CardSkill, category: string | null = null) => {
-    setStudyCategory(category);
-    setView(skill);
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(readViewFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  const navigateTo = useCallback((next: AppView) => {
+    const targetHash = `#${VIEW_TO_HASH[next]}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setView(next);
+  }, []);
+
+  const startExercise = useCallback(
+    (skill: CardSkill, category: string | null = null) => {
+      setStudyCategory(category);
+      navigateTo(skill);
+    },
+    [navigateTo]
+  );
 
   const handleNavigate = (next: AppView) => {
     if (isExerciseView(next)) {
       setStudyCategory(null);
     }
-    setView(next);
+    navigateTo(next);
   };
 
   if (loading) {
@@ -80,7 +123,7 @@ export function App() {
             onStartExercise={(skill, cat) => startExercise(skill, cat ?? null)}
             onBrowseWords={(cat) => {
               setBrowserCategory(cat ?? 'All');
-              setView('words');
+              navigateTo('words');
             }}
           />
         )}
@@ -99,7 +142,7 @@ export function App() {
               void updateSettings({ autoSpeak: next });
             }}
             onGoToExercise={(nextSkill) => startExercise(nextSkill, null)}
-            onExit={() => setView('dashboard')}
+            onExit={() => navigateTo('dashboard')}
           />
         )}
 
