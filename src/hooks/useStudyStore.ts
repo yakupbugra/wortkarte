@@ -38,7 +38,12 @@ export function getDeckCounts(
   level: VocabLevel,
   now = new Date()
 ) {
-  const items = getCardsForSkill(skill, category, unlockedWordIds, level);
+  const items = getCardsForSkill(skill, category, unlockedWordIds, level).filter((item) => {
+    // Writing shows only words actively being studied (started in Flashcard and not Already Know)
+    if (skill !== 'typing') return true;
+    const c = cardsMap.get(item.cardId);
+    return Boolean(c && c.state !== State.New && !c.known);
+  });
 
   let due = 0;
   let unseen = 0;
@@ -75,7 +80,12 @@ export function pickNextCardId(
   now = new Date(),
   preferNew = false
 ): string | null {
-  const items = getCardsForSkill(skill, category, unlockedWordIds, level);
+  const items = getCardsForSkill(skill, category, unlockedWordIds, level).filter((item) => {
+    // Writing shows only words actively being studied (started in Flashcard and not Already Know)
+    if (skill !== 'typing') return true;
+    const c = cardsMap.get(item.cardId);
+    return Boolean(c && c.state !== State.New && !c.known);
+  });
 
   if (preferNew) {
     for (const item of items) {
@@ -262,7 +272,14 @@ export function useStudyStore() {
   const skills: CardSkill[] = ['meaning', 'typing', 'plural', 'conjugation'];
   const skillStats: SkillProgress[] = skills.map((skill) => {
     const fullTotal = CARDS_BY_SKILL[skill].filter((item) => item.word.level === selectedLevel).length;
-    const list = getCardsForSkill(skill, null, unlockedWordIds, selectedLevel);
+    const rawList = getCardsForSkill(skill, null, unlockedWordIds, selectedLevel);
+    const list =
+      skill === 'typing'
+        ? rawList.filter((item) => {
+            const c = cardsMap.get(item.cardId);
+            return Boolean(c && c.state !== State.New && !c.known);
+          })
+        : rawList;
     let seen = 0;
     let due = 0;
     let mastered = 0;

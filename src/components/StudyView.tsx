@@ -172,7 +172,7 @@ export function StudyView({
   const word = item?.word ?? null;
   const storedCard = currentId ? cardsMap.get(currentId) : undefined;
   const isTypingSkill = skill !== 'meaning';
-  const isGated = skill === 'plural' || skill === 'conjugation';
+  const isGated = skill === 'typing' || skill === 'plural' || skill === 'conjugation';
 
   const deckCounts = useMemo(
     () => getDeckCounts(cardsMap, skill, category, unlockedWordIds, level, new Date()),
@@ -447,12 +447,23 @@ export function StudyView({
                 <Lock className="h-7 w-7" />
               </div>
               <h2 className="mt-5 font-display text-2xl font-semibold text-[#1c1b18] sm:text-3xl">
-                No {skill === 'plural' ? 'nouns' : 'verbs'} unlocked yet
+                {skill === 'typing'
+                  ? 'No words in progress yet'
+                  : `No ${skill === 'plural' ? 'nouns' : 'verbs'} unlocked yet`}
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#656159]">
-                Rate {skill === 'plural' ? 'nouns with plurals' : 'verbs'} as{' '}
-                <strong>Good</strong> or <strong>Already Know</strong> at least once in{' '}
-                <strong>Flashcard</strong> or <strong>Writing</strong> to unlock them here.
+                {skill === 'typing' ? (
+                  <>
+                    <strong>Writing</strong> only shows words you are actively studying in{' '}
+                    <strong>Flashcard</strong> (not marked <strong>Already Know</strong>).
+                  </>
+                ) : (
+                  <>
+                    Rate {skill === 'plural' ? 'nouns with plurals' : 'verbs'} as{' '}
+                    <strong>Good</strong> or <strong>Already Know</strong> at least once in{' '}
+                    <strong>Flashcard</strong> or <strong>Writing</strong> to unlock them here.
+                  </>
+                )}
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -463,13 +474,15 @@ export function StudyView({
                   <span>Start Flashcard</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onGoToExercise('typing')}
-                  className="rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
-                >
-                  Writing
-                </button>
+                {skill !== 'typing' && (
+                  <button
+                    type="button"
+                    onClick={() => onGoToExercise('typing')}
+                    className="rounded-xl border border-[#e7e2d8] bg-[#faf8f4] px-4 py-2.5 text-sm font-semibold text-[#1c1b18] hover:bg-[#efebe2]"
+                  >
+                    Writing
+                  </button>
+                )}
               </div>
             </>
           ) : (
