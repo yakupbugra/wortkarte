@@ -389,6 +389,17 @@ export function StudyView({
         return;
       }
 
+      if (previews.length === 2) {
+        if (e.key === '1' || e.code === 'Space' || e.key === 'Enter') {
+          e.preventDefault();
+          void handleRate(Rating.Again);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          void handleRate(Rating.Easy);
+        }
+        return;
+      }
+
       if (e.key === '1') {
         e.preventDefault();
         void handleRate(Rating.Again);
@@ -979,12 +990,18 @@ export function StudyView({
             </div>
           </div>
 
-          {/* Manual 3-button FSRS rating for Flashcard mode only */}
+          {/* Manual FSRS rating for Flashcard mode: 2 buttons on New cards, 3 buttons on seen cards */}
           {revealed && !isTypingSkill && (
-            <div className="animate-fade-in mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+            <div
+              className={`animate-fade-in mt-5 grid gap-2 sm:gap-3 ${
+                previews.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+              }`}
+            >
               {previews.map((p) => {
-                const tone =
-                  p.rating === Rating.Again
+                const isLearn = p.label === 'Learn';
+                const tone = isLearn
+                  ? 'border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7]'
+                  : p.rating === Rating.Again
                     ? 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c] hover:bg-[#ffe4e6]'
                     : p.rating === Rating.Hard
                       ? 'border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7]'

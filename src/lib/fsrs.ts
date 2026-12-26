@@ -100,11 +100,17 @@ export function getRatingPreviews(
   const card = storedToCard(stored, now);
   const record = scheduler.repeat(card, now);
 
-  const meta: Array<{ rating: Grade; label: string; key: string }> = [
-    { rating: Rating.Again, label: 'Again', key: '1' },
-    { rating: Rating.Good, label: 'Good', key: '2' },
-    { rating: Rating.Easy, label: 'Already Learned', key: '3' },
-  ];
+  const isNewCard = !stored || stored.state === State.New;
+  const meta: Array<{ rating: Grade; label: string; key: string }> = isNewCard
+    ? [
+        { rating: Rating.Again, label: 'Learn', key: '1' },
+        { rating: Rating.Easy, label: 'Already Known', key: '2' },
+      ]
+    : [
+        { rating: Rating.Again, label: 'Again', key: '1' },
+        { rating: Rating.Good, label: 'Good', key: '2' },
+        { rating: Rating.Easy, label: 'Already Learned', key: '3' },
+      ];
 
   return meta.map(({ rating, label, key }) => {
     const item = record[rating];
