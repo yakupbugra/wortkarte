@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { RotateCcw, Search, Volume2 } from 'lucide-react';
 import { A1_CATEGORIES, ALL_WORDS, LEVELS } from '../data/goetheA1';
-import { PRONOUNS, VERB_CONJUGATIONS } from '../data/verbConjugations';
 import { getCardStatusLabel, getRetrievabilityPercent } from '../lib/fsrs';
 import { getArticleTheme, POS_LABELS } from '../lib/format';
-import { makeCardId } from '../lib/studyCards';
 import { formatWordForSpeech, speakGerman } from '../lib/speech';
-import type { StoredCard, VocabLevel, VocabWord } from '../types';
+import type { StoredCard, VocabLevel } from '../types';
 
 interface WordBrowserViewProps {
   cardsMap: Map<string, StoredCard>;
@@ -22,34 +20,6 @@ const STATUS_BADGES: Record<string, string> = {
   Review: 'bg-[#dbeafe] text-[#1d4ed8]',
   Mastered: 'bg-[#d1fae5] text-[#047857]',
 };
-
-function getVerbSummary(word: VocabWord, cardsMap: Map<string, StoredCard>) {
-  const table = VERB_CONJUGATIONS[word.id];
-  if (!table) return null;
-  const keys = PRONOUNS.map((p) => p.key).filter((k) => Boolean(table[k]));
-  if (keys.length === 0) return null;
-  let seen = 0;
-  let mastered = 0;
-  let due = 0;
-  const now = new Date();
-  for (const k of keys) {
-    const c = cardsMap.get(makeCardId(word.id, 'conjugation', k));
-    if (!c) continue;
-    const st = getCardStatusLabel(c);
-    if (st !== 'New') seen += 1;
-    if (st === 'Mastered') mastered += 1;
-    if (!c.known && new Date(c.due) <= now) due += 1;
-  }
-  const status =
-    mastered === keys.length
-      ? 'Mastered'
-      : due > 0
-        ? 'Review'
-        : seen > 0
-          ? 'Learning'
-          : 'New';
-  return { total: keys.length, seen, mastered, due, status };
-}
 
 export function WordBrowserView({
   cardsMap,
@@ -180,13 +150,13 @@ export function WordBrowserView({
       {/* Word table */}
       <div className="overflow-hidden rounded-2xl border border-[#e7e2d8] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#e7e2d8] bg-[#faf8f4] text-[11px] font-semibold uppercase tracking-wider text-[#656159]">
                 <th className="px-4 py-3">German</th>
                 <th className="px-4 py-3">English</th>
                 <th className="px-4 py-3">Topic</th>
-                <th className="px-4 py-3">Exercise Status</th>
+                <th className="px-4 py-3">FSRS Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -196,15 +166,9 @@ export function WordBrowserView({
                 const card = cardsMap.get(w.id);
                 const status = getCardStatusLabel(card);
                 const retrievability = getRetrievabilityPercent(card, requestRetention);
-                const typingCard = cardsMap.get(makeCardId(w.id, 'typing'));
-                const typingStatus = getCardStatusLabel(typingCard);
-                const hasPlural = w.partOfSpeech === 'noun' && Boolean(w.plural);
-                const pluralCard = hasPlural ? cardsMap.get(makeCardId(w.id, 'plural')) : undefined;
-                const pluralStatus = hasPlural ? getCardStatusLabel(pluralCard) : null;
-                const verbSummary = w.partOfSpeech === 'verb' ? getVerbSummary(w, cardsMap) : null;
                 const dueLabel =
                   card && card.known
-                    ? 'Known'
+                    ? 'Already known'
                     : card && card.reps > 0
                       ? new Date(card.due) <= new Date()
                         ? 'Due now'
@@ -243,47 +207,14 @@ export function WordBrowserView({
                     </td>
                     <td className="px-4 py-3 text-xs text-[#656159]">{w.category}</td>
                     <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span
-                          title={`DE → EN: ${status}${dueLabel ? ` · ${dueLabel}` : ''}${retrievability !== null ? ` · ${retrievability}%` : ''}`}
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGES[status]}`}
-                        >
-                          <span className="opacity-70">DE→EN</span>
-                          <span>{status}</span>
-                        </span>
-                        <span
-                          title={`EN → DE: ${typingStatus}`}
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGES[typingStatus]}`}
-                        >
-                          <span className="opacity-70">EN→DE</span>
-                          <span>{typingStatus}</span>
-                        </span>
-                        {pluralStatus && (
-                          <span
-                            title={`Plurals: ${pluralStatus}`}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGES[pluralStatus]}`}
-                          >
-                            <span className="opacity-70">Pl</span>
-                            <span>{pluralStatus}</span>
-                          </span>
-                        )}
-                        {verbSummary && (
-                          <span
-                            title={`Verbs (Präsens): ${verbSummary.seen}/${verbSummary.total} seen, ${verbSummary.mastered} mastered${verbSummary.due > 0 ? `, ${verbSummary.due} due` : ''}`}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGES[verbSummary.status]}`}
-                          >
-                            <span className="opacity-70">Präsens</span>
-                            <span>
-                              {verbSummary.due > 0
-                                ? `${verbSummary.due} due`
-                                : `${verbSummary.seen}/${verbSummary.total}`}
-                            </span>
-                          </span>
-                        )}
-                      </div>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGES[status]}`}
+                      >
+                        {status}
+                      </span>
                       {(dueLabel || retrievability !== null) && (
-                        <div className="mt-1 text-[10px] text-[#8a8478]">
-                          DE→EN: {dueLabel}
+                        <div className="mt-1 text-[11px] text-[#8a8478]">
+                          {dueLabel}
                           {dueLabel && retrievability !== null ? ' · ' : ''}
                           {retrievability !== null ? `${retrievability}%` : ''}
                         </div>
