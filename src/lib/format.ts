@@ -79,6 +79,23 @@ export function formatIntervalShort(from: Date, to: Date): string {
   return `${years}y`;
 }
 
+export function formatRemainingTime(from: Date, to: Date): string {
+  const diffMs = to.getTime() - from.getTime();
+  if (diffMs <= 0) return 'Due now';
+  const totalMinutes = Math.floor(diffMs / 60000);
+  if (totalMinutes < 1) return '<1m';
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) {
+    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  }
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+  return `${minutes}m`;
+}
+
 export function startOfToday(): Date {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

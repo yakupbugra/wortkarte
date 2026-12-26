@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, Search, Volume2 } from 'lucide-react';
 import { A1_CATEGORIES, ALL_WORDS, LEVELS } from '../data/goetheA1';
 import { getCardStatusLabel } from '../lib/fsrs';
-import { getArticleTheme, POS_LABELS } from '../lib/format';
+import { formatRemainingTime, getArticleTheme, POS_LABELS } from '../lib/format';
 import { formatWordForSpeech, speakGerman } from '../lib/speech';
 import type { StoredCard, VocabLevel } from '../types';
 
@@ -246,12 +246,7 @@ export function WordBrowserView({
                 const status = getCardStatusLabel(card);
                 const dueLabel =
                   card && card.reps > 0
-                    ? new Date(card.due) <= new Date()
-                      ? 'Due now'
-                      : new Date(card.due).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })
+                    ? formatRemainingTime(new Date(), new Date(card.due))
                     : '';
                 // Mastery progress based on FSRS stability (21 days = Mastered)
                 const masteryPct =
