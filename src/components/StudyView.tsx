@@ -392,13 +392,10 @@ export function StudyView({
       if (e.key === '1') {
         e.preventDefault();
         void handleRate(Rating.Again);
-      } else if (e.key === '2') {
-        e.preventDefault();
-        void handleRate(Rating.Hard);
-      } else if (e.key === '3' || e.code === 'Space' || e.key === 'Enter') {
+      } else if (e.key === '2' || e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
         void handleRate(Rating.Good);
-      } else if (e.key === '4') {
+      } else if (e.key === '3') {
         e.preventDefault();
         void handleRate(Rating.Easy);
       }
@@ -982,9 +979,9 @@ export function StudyView({
             </div>
           </div>
 
-          {/* Manual 4-button FSRS rating for DE -> EN flashcards only */}
+          {/* Manual 3-button FSRS rating for Flashcard mode only */}
           {revealed && !isTypingSkill && (
-            <div className="animate-fade-in mt-5 grid grid-cols-4 gap-2 sm:gap-3">
+            <div className="animate-fade-in mt-5 grid grid-cols-3 gap-2 sm:gap-3">
               {previews.map((p) => {
                 const tone =
                   p.rating === Rating.Again
@@ -1061,7 +1058,7 @@ export function StudyView({
                   <kbd className="kbd">Space</kbd> Flip / Good
                 </span>
                 <span className="flex items-center gap-1">
-                  <kbd className="kbd">1</kbd>–<kbd className="kbd">4</kbd> Rate
+                  <kbd className="kbd">1</kbd>–<kbd className="kbd">3</kbd> Rate
                 </span>
               </>
             )}

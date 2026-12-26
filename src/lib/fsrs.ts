@@ -102,9 +102,8 @@ export function getRatingPreviews(
 
   const meta: Array<{ rating: Grade; label: string; key: string }> = [
     { rating: Rating.Again, label: 'Again', key: '1' },
-    { rating: Rating.Hard, label: 'Hard', key: '2' },
-    { rating: Rating.Good, label: 'Good', key: '3' },
-    { rating: Rating.Easy, label: 'Already Know', key: '4' },
+    { rating: Rating.Good, label: 'Good', key: '2' },
+    { rating: Rating.Easy, label: 'Already Learned', key: '3' },
   ];
 
   return meta.map(({ rating, label, key }) => {
