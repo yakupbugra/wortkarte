@@ -15,6 +15,8 @@ import { B1_GOETHE_NOUNS } from './b1-goethe-nouns';
 import { B1_GOETHE_VERBS } from './b1-goethe-verbs';
 import { B1_NOUNS_A_E } from './b1-nouns-a-e';
 import { B1_VERBS_A_G } from './b1-verbs-a-g';
+import { B1_VERBS_H_T } from './b1-verbs-h-s';
+import { B1_VERBS_U_Z } from './b1-verbs-u-z';
 import { B2_WORDS } from './b2-vocab';
 import { B2_MODELLSATZ_WORDS } from './b2-modellsatz';
 
@@ -37,6 +39,8 @@ const RAW_ALL_WORDS: VocabWord[] = [
   ...B1_GOETHE_VERBS,
   ...B1_NOUNS_A_E,
   ...B1_VERBS_A_G,
+  ...B1_VERBS_H_T,
+  ...B1_VERBS_U_Z,
   ...B2_WORDS,
   ...B2_MODELLSATZ_WORDS,
 ];
