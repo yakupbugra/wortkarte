@@ -943,7 +943,7 @@ export function StudyView({
                         Plural Form
                       </div>
                       <div className="mt-2 flex flex-wrap items-baseline justify-center gap-2.5">
-                        <span className="rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3 py-1 font-display text-2xl font-medium text-[#be123c]">
+                        <span className="rounded-xl border border-[#e2e8f0] bg-[#f1f5f9] px-3 py-1 font-display text-2xl font-medium text-[#334155]">
                           die
                         </span>
                         <span className="font-display text-3xl font-semibold text-[#0f172a] sm:text-4xl">

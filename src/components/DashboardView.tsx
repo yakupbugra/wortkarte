@@ -184,17 +184,6 @@ export function DashboardView({
                 />
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-              <span className="rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 text-[#1d4ed8]">
-                der · m
-              </span>
-              <span className="rounded-md border border-[#fecdd3] bg-[#fff1f2] px-2 py-0.5 text-[#be123c]">
-                die · f
-              </span>
-              <span className="rounded-md border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-0.5 text-[#047857]">
-                das · n
-              </span>
-            </div>
           </div>
         </div>
       </section>
