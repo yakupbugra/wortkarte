@@ -19,7 +19,7 @@ import {
   type Grade,
 } from '../lib/fsrs';
 import { formatIntervalShort, getArticleTheme, LEVEL_THEMES, POS_LABELS } from '../lib/format';
-import { formatWordForSpeech, speakGerman, stopGermanSpeech } from '../lib/speech';
+import { formatWordForSpeech, speakEnglish, speakGerman, stopGermanSpeech } from '../lib/speech';
 import {
   checkTypingAnswer,
   getCardItem,
@@ -236,23 +236,28 @@ export function StudyView({
 
   useEffect(() => {
     if (!item || !settings.autoSpeak) return;
+    const isFlashcardBack = isUnifiedStudy && !isWritingMode && revealed;
     const shouldSpeak =
       (isUnifiedStudy && !isWritingMode && !revealed && stepCount > 0) ||
+      isFlashcardBack ||
       (item.skill === 'plural' && !revealed && stepCount > 0) ||
       (revealed && (isWritingMode || item.skill === 'conjugation' || item.skill === 'plural'));
 
     if (!shouldSpeak) return;
 
-    const text =
-      item.skill === 'plural' && !revealed
-        ? formatWordForSpeech(item.word.article, item.word.word)
-        : getSpeechTextForItem(item);
-
     const token = `${item.cardId}-${item.skill}-${activeMode}-${stepCount}-${revealed ? 'back' : 'front'}`;
     if (lastSpokenRef.current === token) return;
     lastSpokenRef.current = token;
     const timer = window.setTimeout(() => {
-      speakGerman(text);
+      if (isFlashcardBack) {
+        speakEnglish(item.word.english);
+      } else {
+        const text =
+          item.skill === 'plural' && !revealed
+            ? formatWordForSpeech(item.word.article, item.word.word)
+            : getSpeechTextForItem(item);
+        speakGerman(text);
+      }
     }, 60);
     return () => window.clearTimeout(timer);
   }, [item, settings.autoSpeak, stepCount, revealed, isUnifiedStudy, isWritingMode, activeMode]);
