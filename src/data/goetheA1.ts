@@ -13,6 +13,8 @@ import { A2_GOETHE_MISSING } from './a2-goethe-missing';
 import { B1_WORDS } from './b1-vocab';
 import { B1_GOETHE_NOUNS } from './b1-goethe-nouns';
 import { B1_GOETHE_VERBS } from './b1-goethe-verbs';
+import { B1_NOUNS_A_E } from './b1-nouns-a-e';
+import { B1_VERBS_A_G } from './b1-verbs-a-g';
 import { B2_WORDS } from './b2-vocab';
 import { B2_MODELLSATZ_WORDS } from './b2-modellsatz';
 
@@ -33,6 +35,8 @@ const RAW_ALL_WORDS: VocabWord[] = [
   ...B1_WORDS,
   ...B1_GOETHE_NOUNS,
   ...B1_GOETHE_VERBS,
+  ...B1_NOUNS_A_E,
+  ...B1_VERBS_A_G,
   ...B2_WORDS,
   ...B2_MODELLSATZ_WORDS,
 ];
