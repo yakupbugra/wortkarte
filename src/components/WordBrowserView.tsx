@@ -23,9 +23,9 @@ const STATUS_BADGES: Record<string, string> = {
 type SortKey = 'german' | 'english' | 'topic' | 'status';
 type SortDir = 'asc' | 'desc';
 
-function getStatusSortValue(card: StoredCard | undefined): number {
-  if (!card || card.reps === 0) return -1;
-  return card.stability;
+function getNextReviewSortValue(card: StoredCard | undefined): number {
+  if (!card || card.reps === 0) return Number.POSITIVE_INFINITY;
+  return new Date(card.due).getTime();
 }
 
 export function WordBrowserView({
@@ -44,8 +44,7 @@ export function WordBrowserView({
   const handleSort = (key: SortKey) => {
     if (sortKey !== key) {
       setSortKey(key);
-      // Status defaults to descending (Mastered first) on first click
-      setSortDir(key === 'status' ? 'desc' : 'asc');
+      setSortDir('asc');
     } else {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     }
@@ -98,7 +97,12 @@ export function WordBrowserView({
       if (sortKey === 'topic') {
         return a.category.localeCompare(b.category, 'en') * dir;
       }
-      return (getStatusSortValue(cardsMap.get(a.id)) - getStatusSortValue(cardsMap.get(b.id))) * dir;
+      const aVal = getNextReviewSortValue(cardsMap.get(a.id));
+      const bVal = getNextReviewSortValue(cardsMap.get(b.id));
+      if (aVal === bVal) return 0;
+      if (!Number.isFinite(aVal)) return 1;
+      if (!Number.isFinite(bVal)) return -1;
+      return (aVal - bVal) * dir;
     });
   }, [query, levelFilter, categoryFilter, articleFilter, statusFilter, sortKey, sortDir, cardsMap]);
 
@@ -232,7 +236,7 @@ export function WordBrowserView({
                     onClick={() => handleSort('status')}
                     className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1c1b18]"
                   >
-                    <span>FSRS Status</span>
+                    <span>Next</span>
                     {renderSortIcon('status')}
                   </button>
                 </th>
