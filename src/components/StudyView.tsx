@@ -989,22 +989,24 @@ export function StudyView({
                     </div>
                   )}
 
-                  <div className="mt-6 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 sm:p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-base font-medium text-[#0f172a]">{word.exampleDe}</p>
-                        <p className="mt-1 text-sm text-[#64748b]">{word.exampleEn}</p>
+                  {skill !== 'plural' && (
+                    <div className="mt-6 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 sm:p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-base font-medium text-[#0f172a]">{word.exampleDe}</p>
+                          <p className="mt-1 text-sm text-[#64748b]">{word.exampleEn}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => speakGerman(word.exampleDe)}
+                          title="Play example sentence"
+                          className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white p-2 text-[#475569] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => speakGerman(word.exampleDe)}
-                        title="Play example sentence"
-                        className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white p-2 text-[#475569] transition-colors hover:bg-[#e2e8f0] hover:text-[#0f172a]"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
                     </div>
-                  </div>
+                  )}
 
                   {(word.note || (storedCard && storedCard.reps > 0)) && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748b]">
