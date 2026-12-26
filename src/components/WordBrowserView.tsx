@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, Search, Volume2 } from 'lucide-react';
-import { A1_CATEGORIES, ALL_WORDS, LEVELS } from '../data/goetheA1';
+import { getCategoriesForLevel, WORDS_BY_LEVEL } from '../data/goetheA1';
 import { getCardStatusLabel } from '../lib/fsrs';
-import { formatRemainingTime, getArticleTheme, POS_LABELS } from '../lib/format';
+import { formatRemainingTime, getArticleTheme, LEVEL_THEMES, POS_LABELS } from '../lib/format';
 import { formatWordForSpeech, speakGerman } from '../lib/speech';
 import type { StoredCard, VocabLevel } from '../types';
 
 interface WordBrowserViewProps {
+  selectedLevel: VocabLevel;
   cardsMap: Map<string, StoredCard>;
   initialCategory?: string;
   onResetCard: (wordId: string) => Promise<void>;
@@ -29,17 +30,25 @@ function getNextReviewSortValue(card: StoredCard | undefined): number {
 }
 
 export function WordBrowserView({
+  selectedLevel,
   cardsMap,
   initialCategory = 'All',
   onResetCard,
 }: WordBrowserViewProps) {
   const [query, setQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState<'All' | VocabLevel>('All');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [articleFilter, setArticleFilter] = useState<'All' | 'der' | 'die' | 'das' | 'none'>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const levelWords = WORDS_BY_LEVEL[selectedLevel];
+  const levelCategories = useMemo(() => getCategoriesForLevel(selectedLevel), [selectedLevel]);
+  const levelTheme = LEVEL_THEMES[selectedLevel];
+
+  useEffect(() => {
+    setCategoryFilter((prev) => (prev === 'All' || levelCategories.includes(prev) ? prev : 'All'));
+  }, [levelCategories]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey !== key) {
@@ -61,8 +70,7 @@ export function WordBrowserView({
 
   const filteredWords = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = ALL_WORDS.filter((w) => {
-      if (levelFilter !== 'All' && w.level !== levelFilter) return false;
+    const list = levelWords.filter((w) => {
       if (categoryFilter !== 'All' && w.category !== categoryFilter) return false;
       if (articleFilter === 'none' && w.article !== null) return false;
       if (articleFilter !== 'All' && articleFilter !== 'none' && w.article !== articleFilter) {
@@ -104,17 +112,24 @@ export function WordBrowserView({
       if (!Number.isFinite(bVal)) return -1;
       return (aVal - bVal) * dir;
     });
-  }, [query, levelFilter, categoryFilter, articleFilter, statusFilter, sortKey, sortDir, cardsMap]);
+  }, [query, levelWords, categoryFilter, articleFilter, statusFilter, sortKey, sortDir, cardsMap]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-[#0f172a] sm:text-3xl">
-            Word List
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl font-bold text-[#0f172a] sm:text-3xl">
+              Word List
+            </h1>
+            <span
+              className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold shadow-sm ${levelTheme.solidBg} ${levelTheme.solidText}`}
+            >
+              {selectedLevel} · {levelTheme.subtitle}
+            </span>
+          </div>
           <p className="mt-1 text-sm text-[#64748b]">
-            Showing {filteredWords.length} of {ALL_WORDS.length} words (A1–B2)
+            Showing {filteredWords.length} of {levelWords.length} words in {selectedLevel}
           </p>
         </div>
       </div>
@@ -134,25 +149,12 @@ export function WordBrowserView({
           </div>
 
           <select
-            value={levelFilter}
-            onChange={(e) => setLevelFilter(e.target.value as 'All' | VocabLevel)}
-            className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-sm font-medium text-[#0f172a] focus:border-[#0f172a] focus:outline-none"
-          >
-            <option value="All">All Levels</option>
-            {LEVELS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-
-          <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-sm font-medium text-[#0f172a] focus:border-[#0f172a] focus:outline-none"
+            className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-sm font-medium text-[#0f172a] focus:border-[#4f46e5] focus:outline-none"
           >
             <option value="All">All Topics</option>
-            {A1_CATEGORIES.map((c) => (
+            {levelCategories.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

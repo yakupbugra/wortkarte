@@ -152,6 +152,7 @@ export function App() {
 
         {view === 'words' && (
           <WordBrowserView
+            selectedLevel={selectedLevel}
             cardsMap={cardsMap}
             initialCategory={browserCategory}
             onResetCard={resetCard}
