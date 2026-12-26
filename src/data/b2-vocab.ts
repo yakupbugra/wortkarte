@@ -20,7 +20,6 @@ export const B2_WORDS: VocabWord[] = [
   { id: 'b2-ursache', word: 'Ursache', article: 'die', plural: 'Ursachen', partOfSpeech: 'noun', level: 'B2', category: 'Communication', english: 'cause', exampleDe: 'Die Ursache des Problems ist unklar.', exampleEn: 'The cause of the problem is unclear.' },
   { id: 'b2-annahme', word: 'Annahme', article: 'die', plural: 'Annahmen', partOfSpeech: 'noun', level: 'B2', category: 'Communication', english: 'assumption', exampleDe: 'Diese Annahme ist leider falsch.', exampleEn: 'This assumption is unfortunately false.' },
   { id: 'b2-begriff', word: 'Begriff', article: 'der', plural: 'Begriffe', partOfSpeech: 'noun', level: 'B2', category: 'Communication', english: 'term / concept', exampleDe: 'Erklären Sie bitte diesen Begriff.', exampleEn: 'Please explain this term.' },
-  { id: 'b2-ausdruck', word: 'Ausdruck', article: 'der', plural: 'Ausdrücke', partOfSpeech: 'noun', level: 'B2', category: 'Communication', english: 'expression', exampleDe: 'Das ist ein gebräuchlicher Ausdruck.', exampleEn: 'That is a common expression.' },
   { id: 'b2-hinweis', word: 'Hinweis', article: 'der', plural: 'Hinweise', partOfSpeech: 'noun', level: 'B2', category: 'Communication', english: 'hint / note / clue', exampleDe: 'Danke für den hilfreichen Hinweis.', exampleEn: 'Thanks for the helpful note.' },
 
   // Verbs

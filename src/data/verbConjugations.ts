@@ -404,6 +404,23 @@ export const VERB_CONJUGATIONS: Record<string, VerbConjugation> = {
   'b2-unterscheiden': { ich: 'unterscheide', du: 'unterscheidest', er: 'unterscheidet', wir: 'unterscheiden', ihr: 'unterscheidet', sie: 'unterscheiden' },
   'b2-einbeziehen': { ich: 'beziehe ein', du: 'beziehst ein', er: 'bezieht ein', wir: 'beziehen ein', ihr: 'bezieht ein', sie: 'beziehen ein' },
   'b2-konzentrieren': { ich: 'konzentriere', du: 'konzentrierst', er: 'konzentriert', wir: 'konzentrieren', ihr: 'konzentriert', sie: 'konzentrieren' },
+
+  // A1 Goethe missing verbs
+  'a1m-abfliegen': { ich: 'fliege ab', du: 'fliegst ab', er: 'fliegt ab', wir: 'fliegen ab', ihr: 'fliegt ab', sie: 'fliegen ab' },
+  'a1m-anklicken': { ich: 'klicke an', du: 'klickst an', er: 'klickt an', wir: 'klicken an', ihr: 'klickt an', sie: 'klicken an' },
+  'a1m-ankreuzen': { ich: 'kreuze an', du: 'kreuzt an', er: 'kreuzt an', wir: 'kreuzen an', ihr: 'kreuzt an', sie: 'kreuzen an' },
+  'a1m-anziehen': { ich: 'ziehe an', du: 'ziehst an', er: 'zieht an', wir: 'ziehen an', ihr: 'zieht an', sie: 'ziehen an' },
+  'a1m-ausziehen': { ich: 'ziehe aus', du: 'ziehst aus', er: 'zieht aus', wir: 'ziehen aus', ihr: 'zieht aus', sie: 'ziehen aus' },
+  'a1m-bestellen': { ich: 'bestelle', du: 'bestellst', er: 'bestellt', wir: 'bestellen', ihr: 'bestellt', sie: 'bestellen' },
+  'a1m-freuen': { ich: 'freue', du: 'freust', er: 'freut', wir: 'freuen', ihr: 'freut', sie: 'freuen' },
+  'a1m-holen': { ich: 'hole', du: 'holst', er: 'holt', wir: 'holen', ihr: 'holt', sie: 'holen' },
+  'a1m-kriegen': { ich: 'kriege', du: 'kriegst', er: 'kriegt', wir: 'kriegen', ihr: 'kriegt', sie: 'kriegen' },
+  'a1m-kuemmern': { ich: 'kümmere', du: 'kümmerst', er: 'kümmert', wir: 'kümmern', ihr: 'kümmert', sie: 'kümmern' },
+  'a1m-lieben': { ich: 'liebe', du: 'liebst', er: 'liebt', wir: 'lieben', ihr: 'liebt', sie: 'lieben' },
+  'a1m-mitnehmen': { ich: 'nehme mit', du: 'nimmst mit', er: 'nimmt mit', wir: 'nehmen mit', ihr: 'nehmt mit', sie: 'nehmen mit' },
+  'a1m-rauchen': { ich: 'rauche', du: 'rauchst', er: 'raucht', wir: 'rauchen', ihr: 'raucht', sie: 'rauchen' },
+  'a1m-riechen': { ich: 'rieche', du: 'riechst', er: 'riecht', wir: 'riechen', ihr: 'riecht', sie: 'riechen' },
+  'a1m-vermieten': { ich: 'vermiete', du: 'vermietest', er: 'vermietet', wir: 'vermieten', ihr: 'vermietet', sie: 'vermieten' },
 };
 
 export function getPronounLabel(key: PronounKey): string {

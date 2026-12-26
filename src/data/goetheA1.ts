@@ -5,9 +5,11 @@ import { A1_HOME_FOOD } from './a1-home-food';
 import { A1_CITY_TRAVEL } from './a1-city-travel';
 import { A1_VERBS } from './a1-verbs';
 import { A1_ADJECTIVES } from './a1-adjectives';
+import { A1_GOETHE_MISSING } from './a1-goethe-missing';
 import { A2_WORDS } from './a2-vocab';
 import { A2_GOETHE_NOUNS } from './a2-goethe-nouns';
 import { A2_GOETHE_VERBS } from './a2-goethe-verbs';
+import { A2_GOETHE_MISSING } from './a2-goethe-missing';
 import { B1_WORDS } from './b1-vocab';
 import { B1_GOETHE_NOUNS } from './b1-goethe-nouns';
 import { B1_GOETHE_VERBS } from './b1-goethe-verbs';
@@ -23,9 +25,11 @@ const RAW_ALL_WORDS: VocabWord[] = [
   ...A1_CITY_TRAVEL,
   ...A1_VERBS,
   ...A1_ADJECTIVES,
+  ...A1_GOETHE_MISSING,
   ...A2_WORDS,
   ...A2_GOETHE_NOUNS,
   ...A2_GOETHE_VERBS,
+  ...A2_GOETHE_MISSING,
   ...B1_WORDS,
   ...B1_GOETHE_NOUNS,
   ...B1_GOETHE_VERBS,
