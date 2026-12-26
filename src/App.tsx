@@ -93,7 +93,7 @@ export function App() {
             cardsMap={cardsMap}
             unlockedWordIds={unlockedWordIds}
             settings={settings}
-            reviewedTodayCount={stats.reviewedTodayCount}
+            reviewedTodayCount={stats.reviewedTodayBySkill[view]}
             onSubmitReview={submitReview}
             onToggleAutoSpeak={(next) => {
               void updateSettings({ autoSpeak: next });

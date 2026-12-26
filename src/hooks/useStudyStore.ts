@@ -23,6 +23,7 @@ export interface StudyStats {
   masteredCount: number;
   dueNowCount: number;
   reviewedTodayCount: number;
+  reviewedTodayBySkill: Record<CardSkill, number>;
   accuracyToday: number | null;
   streakDays: number;
   nextDueAt: Date | null;
@@ -266,6 +267,11 @@ export function useStudyStore() {
   });
 
   const todayLogs: ReviewLogEntry[] = [];
+  const reviewedTodayBySkill: Record<CardSkill, number> = {
+    meaning: 0,
+    plural: 0,
+    conjugation: 0,
+  };
   const activeDayKeys = new Set<string>();
 
   for (const log of reviewLogs) {
@@ -273,6 +279,13 @@ export function useStudyStore() {
     activeDayKeys.add(`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`);
     if (dt >= todayStart) {
       todayLogs.push(log);
+      if (log.wordId.endsWith('::plural')) {
+        reviewedTodayBySkill.plural += 1;
+      } else if (log.wordId.includes('::conj::')) {
+        reviewedTodayBySkill.conjugation += 1;
+      } else {
+        reviewedTodayBySkill.meaning += 1;
+      }
     }
   }
 
@@ -315,6 +328,7 @@ export function useStudyStore() {
     masteredCount,
     dueNowCount,
     reviewedTodayCount: todayLogs.length,
+    reviewedTodayBySkill,
     accuracyToday,
     streakDays,
     nextDueAt,
