@@ -12,6 +12,7 @@ import { B1_WORDS } from './b1-vocab';
 import { B1_GOETHE_NOUNS } from './b1-goethe-nouns';
 import { B1_GOETHE_VERBS } from './b1-goethe-verbs';
 import { B2_WORDS } from './b2-vocab';
+import { B2_MODELLSATZ_WORDS } from './b2-modellsatz';
 
 export const LEVELS: readonly VocabLevel[] = ['A1', 'A2', 'B1', 'B2'];
 
@@ -29,6 +30,7 @@ const RAW_ALL_WORDS: VocabWord[] = [
   ...B1_GOETHE_NOUNS,
   ...B1_GOETHE_VERBS,
   ...B2_WORDS,
+  ...B2_MODELLSATZ_WORDS,
 ];
 
 // Deduplicate defensively by id

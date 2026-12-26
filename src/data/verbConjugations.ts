@@ -382,6 +382,28 @@ export const VERB_CONJUGATIONS: Record<string, VerbConjugation> = {
   'b1-festlegen': { ich: 'lege fest', du: 'legst fest', er: 'legt fest', wir: 'legen fest', ihr: 'legt fest', sie: 'legen fest' },
   'b1-fortsetzen': { ich: 'setze fort', du: 'setzt fort', er: 'setzt fort', wir: 'setzen fort', ihr: 'setzt fort', sie: 'setzen fort' },
   'b1-funktionieren': { er: 'funktioniert', sie: 'funktionieren' },
+
+  // B2 Modellsatz verbs
+  'b2-beeintraechtigen': { ich: 'beeinträchtige', du: 'beeinträchtigst', er: 'beeinträchtigt', wir: 'beeinträchtigen', ihr: 'beeinträchtigt', sie: 'beeinträchtigen' },
+  'b2-bewerten': { ich: 'bewerte', du: 'bewertest', er: 'bewertet', wir: 'bewerten', ihr: 'bewertet', sie: 'bewerten' },
+  'b2-reagieren': { ich: 'reagiere', du: 'reagierst', er: 'reagiert', wir: 'reagieren', ihr: 'reagiert', sie: 'reagieren' },
+  'b2-leisten': { ich: 'leiste', du: 'leistest', er: 'leistet', wir: 'leisten', ihr: 'leistet', sie: 'leisten' },
+  'b2-bestehen': { ich: 'bestehe', du: 'bestehst', er: 'besteht', wir: 'bestehen', ihr: 'besteht', sie: 'bestehen' },
+  'b2-abwaegen': { ich: 'wäge ab', du: 'wägst ab', er: 'wägt ab', wir: 'wägen ab', ihr: 'wägt ab', sie: 'wägen ab' },
+  'b2-reduzieren': { ich: 'reduziere', du: 'reduzierst', er: 'reduziert', wir: 'reduzieren', ihr: 'reduziert', sie: 'reduzieren' },
+  'b2-auswerten': { ich: 'werte aus', du: 'wertest aus', er: 'wertet aus', wir: 'werten aus', ihr: 'wertet aus', sie: 'werten aus' },
+  'b2-vorschlagen': { ich: 'schlage vor', du: 'schlägst vor', er: 'schlägt vor', wir: 'schlagen vor', ihr: 'schlagt vor', sie: 'schlagen vor' },
+  'b2-erlauben': { ich: 'erlaube', du: 'erlaubst', er: 'erlaubt', wir: 'erlauben', ihr: 'erlaubt', sie: 'erlauben' },
+  'b2-begruenden': { ich: 'begründe', du: 'begründest', er: 'begründet', wir: 'begründen', ihr: 'begründet', sie: 'begründen' },
+  'b2-formulieren': { ich: 'formuliere', du: 'formulierst', er: 'formuliert', wir: 'formulieren', ihr: 'formuliert', sie: 'formulieren' },
+  'b2-zusammenfassen': { ich: 'fasse zusammen', du: 'fasst zusammen', er: 'fasst zusammen', wir: 'fassen zusammen', ihr: 'fasst zusammen', sie: 'fassen zusammen' },
+  'b2-vergleichen': { ich: 'vergleiche', du: 'vergleichst', er: 'vergleicht', wir: 'vergleichen', ihr: 'vergleicht', sie: 'vergleichen' },
+  'b2-ueberzeugen': { ich: 'überzeuge', du: 'überzeugst', er: 'überzeugt', wir: 'überzeugen', ihr: 'überzeugt', sie: 'überzeugen' },
+  'b2-vermeiden': { ich: 'vermeide', du: 'vermeidest', er: 'vermeidet', wir: 'vermeiden', ihr: 'vermeidet', sie: 'vermeiden' },
+  'b2-erfordern': { er: 'erfordert', sie: 'erfordern' },
+  'b2-unterscheiden': { ich: 'unterscheide', du: 'unterscheidest', er: 'unterscheidet', wir: 'unterscheiden', ihr: 'unterscheidet', sie: 'unterscheiden' },
+  'b2-einbeziehen': { ich: 'beziehe ein', du: 'beziehst ein', er: 'bezieht ein', wir: 'beziehen ein', ihr: 'bezieht ein', sie: 'beziehen ein' },
+  'b2-konzentrieren': { ich: 'konzentriere', du: 'konzentrierst', er: 'konzentriert', wir: 'konzentrieren', ihr: 'konzentriert', sie: 'konzentrieren' },
 };
 
 export function getPronounLabel(key: PronounKey): string {
