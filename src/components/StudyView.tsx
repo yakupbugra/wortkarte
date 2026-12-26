@@ -196,7 +196,7 @@ export function StudyView({
   useEffect(() => {
     if (!item || !settings.autoSpeak) return;
     const shouldSpeak =
-      item.skill === 'meaning' ||
+      (item.skill === 'meaning' && !revealed) ||
       (item.skill === 'plural' && !revealed) ||
       (revealed && (item.skill === 'typing' || item.skill === 'conjugation' || item.skill === 'plural'));
 
