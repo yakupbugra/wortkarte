@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RotateCcw, Search, Volume2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, Search, Volume2 } from 'lucide-react';
 import { A1_CATEGORIES, ALL_WORDS, LEVELS } from '../data/goetheA1';
 import { getCardStatusLabel } from '../lib/fsrs';
 import { getArticleTheme, POS_LABELS } from '../lib/format';
@@ -20,6 +20,15 @@ const STATUS_BADGES: Record<string, string> = {
   Mastered: 'bg-[#d1fae5] text-[#047857]',
 };
 
+type SortKey = 'german' | 'english' | 'topic' | 'status';
+type SortDir = 'asc' | 'desc';
+
+function getStatusSortValue(card: StoredCard | undefined): number {
+  if (!card || card.reps === 0) return card?.known ? 100000 : -1;
+  if (card.known) return 100000;
+  return card.stability;
+}
+
 export function WordBrowserView({
   cardsMap,
   initialCategory = 'All',
@@ -30,10 +39,31 @@ export function WordBrowserView({
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [articleFilter, setArticleFilter] = useState<'All' | 'der' | 'die' | 'das' | 'none'>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey !== key) {
+      setSortKey(key);
+      // Status defaults to descending (Mastered first) on first click
+      setSortDir(key === 'status' ? 'desc' : 'asc');
+    } else {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    }
+  };
+
+  const renderSortIcon = (key: SortKey) => {
+    if (sortKey !== key) return <ArrowUpDown className="h-3 w-3 opacity-40" />;
+    return sortDir === 'asc' ? (
+      <ArrowUp className="h-3 w-3 text-[#1c1b18]" />
+    ) : (
+      <ArrowDown className="h-3 w-3 text-[#1c1b18]" />
+    );
+  };
 
   const filteredWords = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_WORDS.filter((w) => {
+    const list = ALL_WORDS.filter((w) => {
       if (levelFilter !== 'All' && w.level !== levelFilter) return false;
       if (categoryFilter !== 'All' && w.category !== categoryFilter) return false;
       if (articleFilter === 'none' && w.article !== null) return false;
@@ -55,7 +85,23 @@ export function WordBrowserView({
       }
       return true;
     });
-  }, [query, levelFilter, categoryFilter, articleFilter, statusFilter, cardsMap]);
+
+    if (!sortKey) return list;
+
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (sortKey === 'german') {
+        return a.word.localeCompare(b.word, 'de') * dir;
+      }
+      if (sortKey === 'english') {
+        return a.english.localeCompare(b.english, 'en') * dir;
+      }
+      if (sortKey === 'topic') {
+        return a.category.localeCompare(b.category, 'en') * dir;
+      }
+      return (getStatusSortValue(cardsMap.get(a.id)) - getStatusSortValue(cardsMap.get(b.id))) * dir;
+    });
+  }, [query, levelFilter, categoryFilter, articleFilter, statusFilter, sortKey, sortDir, cardsMap]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -151,10 +197,46 @@ export function WordBrowserView({
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#e7e2d8] bg-[#faf8f4] text-[11px] font-semibold uppercase tracking-wider text-[#656159]">
-                <th className="px-4 py-3">German</th>
-                <th className="px-4 py-3">English</th>
-                <th className="px-4 py-3">Topic</th>
-                <th className="px-4 py-3">FSRS Status</th>
+                <th className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('german')}
+                    className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1c1b18]"
+                  >
+                    <span>German</span>
+                    {renderSortIcon('german')}
+                  </button>
+                </th>
+                <th className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('english')}
+                    className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1c1b18]"
+                  >
+                    <span>English</span>
+                    {renderSortIcon('english')}
+                  </button>
+                </th>
+                <th className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('topic')}
+                    className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1c1b18]"
+                  >
+                    <span>Topic</span>
+                    {renderSortIcon('topic')}
+                  </button>
+                </th>
+                <th className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('status')}
+                    className="inline-flex items-center gap-1 uppercase transition-colors hover:text-[#1c1b18]"
+                  >
+                    <span>FSRS Status</span>
+                    {renderSortIcon('status')}
+                  </button>
+                </th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
